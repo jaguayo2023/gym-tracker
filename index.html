@@ -168,6 +168,9 @@ const e1=(kg,r)=>kg*(1+r/30);
 const cuenta=s=>!!s&&s.ok!==false&&s.tipo!=='calentamiento'&&s.reps>0;
 const efect=s=>cuenta(s)&&s.kg!=null;
 const reentrada=f=>f<PROG;
+// Lee un número de un campo: null si está vacío o fuera de rango (kg negativos, reps con decimales, etc.).
+const LIM={kg:[0,1000,false],reps:[0,200,true],rir:[0,10,true],sueno:[0,24,false]};
+function numCampo(k,v){if(v===''||v==null)return null;const n=+v,[lo,hi,ent]=LIM[k]||[-Infinity,Infinity,false];if(!Number.isFinite(n)||n<lo||n>hi||(ent&&!Number.isInteger(n)))return null;return n}
 function fila(nombre){for(const k of ORD)for(const e of RUT[k].ej)if(e[0]===nombre)return e;return null}
 function meta(e,f){const sem=semana(f);if(sem<=2)return e[4];return Math.round(e[4]/0.9/e[5])*e[5]+e[5]*Math.floor((sem-3)/e[6])}
 function subeDe(nombre){const e=fila(nombre);if(e)return e[5];const g=grupo(nombre);return ['Cuádriceps','Isquios','Glúteos','Gemelos'].includes(g)?5:2.5}
@@ -372,10 +375,10 @@ vh.addEventListener('click',ev=>{
 });
 vh.addEventListener('input',ev=>{
  const t=ev.target;if(!C)return;
- if(t.dataset.k){const k=t.dataset.k;C[k]=k==='sueno'?(t.value===''?null:+t.value):t.value;if(k==='fecha'&&t.value){C.fecha=t.value;C.inicio=t.value+C.inicio.slice(10)}queue();return}
+ if(t.dataset.k){const k=t.dataset.k;if(k==='fecha'){if(!/^\d{4}-\d{2}-\d{2}$/.test(t.value))return;C.fecha=t.value;C.inicio=t.value+C.inicio.slice(10)}else if(k==='sueno'){C.sueno=numCampo('sueno',t.value);if(t.value!==''&&C.sueno==null)status('Horas de sueño no válidas')}else C[k]=t.value;queue();return}
  const i=+t.dataset.i,ex=C.ejercicios[i];if(!ex)return;
- if(t.dataset.s){const s=ex.series[+t.dataset.j],k=t.dataset.s;s[k]=t.value===''?null:+t.value;if(s.ok){reCardSoon(i)}queue();return}
- if(t.dataset.e){const k=t.dataset.e;if(k==='dolor'){ex.dolor=+t.value;if(!ex.dolor)ex.zona='';else if(!ex.zona)ex.zona='';reCardSoon(i,400)}else ex[k]=t.value;queue()}
+ if(t.dataset.s){const s=ex.series[+t.dataset.j],k=t.dataset.s;s[k]=numCampo(k,t.value);if(t.value!==''&&s[k]==null)status(k==='reps'?'Reps no válidas (número entero)':'Peso no válido');if(s.ok){reCardSoon(i)}queue();return}
+ if(t.dataset.e){const k=t.dataset.e;if(k==='dolor'){ex.dolor=+t.value;if(!ex.dolor)ex.zona='';reCardSoon(i,400)}else ex[k]=t.value;queue()}
 });
 vh.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.k==='fecha')renderEditor()});
 const OPEN=new Set();
@@ -572,7 +575,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,hoy,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,hoy,numCampo,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>

@@ -122,3 +122,17 @@ test('grupo muscular: casos que antes caían en el músculo equivocado', () => {
   assert.equal(grupo('Aducción de Cadera (Máquina)'), null, 'aductores no son glúteos');
   assert.equal(grupo('Abducción de cadera (máquina)'), 'Glúteos');
 });
+
+test('validación de números ingresados', () => {
+  const { numCampo } = cargarApp();
+  assert.equal(numCampo('kg', '62.5'), 62.5);
+  assert.equal(numCampo('kg', '0'), 0, 'peso corporal');
+  assert.equal(numCampo('kg', '-5'), null);
+  assert.equal(numCampo('kg', ''), null);
+  assert.equal(numCampo('reps', '10'), 10);
+  assert.equal(numCampo('reps', '8.5'), null);
+  assert.equal(numCampo('reps', '-1'), null);
+  assert.equal(numCampo('sueno', '7.5'), 7.5);
+  assert.equal(numCampo('sueno', '30'), null);
+  assert.equal(numCampo('kg', 'abc'), null);
+});
