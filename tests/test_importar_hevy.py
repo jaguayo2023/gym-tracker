@@ -36,6 +36,11 @@ class Importador(unittest.TestCase):
         self.assertEqual(st['kg'], 32)
         self.assertIn('nota', st)
 
+    def test_mancuerna_sin_parentesis_tambien_se_divide(self):
+        remo = sesiones()['hevy-20261020-1830']['ejercicios'][1]
+        self.assertEqual(remo['nombre'], 'Remo con Mancuerna')
+        self.assertEqual(remo['series'][0]['kg'], 32)
+
     def test_peso_corporal_queda_sin_kg(self):
         dom = sesiones()['hevy-20261020-1830']['ejercicios'][2]
         self.assertEqual(dom['nombre'], 'Dominada')

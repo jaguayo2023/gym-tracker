@@ -53,7 +53,8 @@ def num(x):
 
 
 def es_mancuerna(nombre):
-    return '(Mancuerna)' in nombre
+    # Hevy no siempre usa '(Mancuerna)': también hay 'Remo con Mancuerna' o '(mancuerna)'.
+    return 'mancuerna' in nombre.lower()
 
 
 def rir_desde_rpe(rpe):
