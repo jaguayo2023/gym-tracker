@@ -26,6 +26,7 @@ test('1RM estimado con Epley', () => {
   const { e1 } = cargarApp();
   assert.equal(e1(100, 10), 100 * (1 + 10 / 30));
   assert.equal(Math.round(e1(60, 8)), 76);
+  assert.equal(e1(100, 1), 100, 'una repetición = el peso levantado');
 });
 
 test('meta de peso: arranque en semanas 1-2, +10% y subidas después', () => {
