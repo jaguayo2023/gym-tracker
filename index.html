@@ -554,6 +554,8 @@ route();
  db.collection('analisis').orderBy('fecha','desc').limit(1).get().then(s=>{if(s.docs[0]){ULT_AN=s.docs[0].data();if(view==='progreso')mostrarAnalisis(ULT_AN)}}).catch(()=>{});
  if(C)renderEditor();
 })();
+// Gancho solo para tests automáticos (tests/): no hace nada en la app.
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>

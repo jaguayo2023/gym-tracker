@@ -1,0 +1,100 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { cargarApp, S } = require('./cargar-app');
+
+const plano = x => JSON.parse(JSON.stringify(x));
+
+test('la app carga sin errores fuera de claude.ai', () => {
+  const a = cargarApp();
+  assert.match(a.status(), /Sin base de datos|Conectando/);
+});
+
+test('series efectivas: excluye calentamiento y no confirmadas', () => {
+  const { efect } = cargarApp();
+  assert.ok(efect(S(50, 10)));
+  assert.ok(efect(S(50, 10, { tipo: 'fallo' })));
+  assert.ok(efect(S(50, 10, { tipo: 'drop' })));
+  assert.ok(efect({ kg: 50, reps: 10, tipo: 'normal' }), 'Hevy no trae ok: cuenta como hecha');
+  assert.ok(!efect(S(50, 10, { tipo: 'calentamiento' })));
+  assert.ok(!efect(S(50, 10, { ok: false })));
+  assert.ok(!efect(S(50, null)));
+  assert.ok(!efect(S(50, 0)));
+});
+
+test('1RM estimado con Epley', () => {
+  const { e1 } = cargarApp();
+  assert.equal(e1(100, 10), 100 * (1 + 10 / 30));
+  assert.equal(Math.round(e1(60, 8)), 76);
+});
+
+test('meta de peso: arranque en semanas 1-2, +10% y subidas después', () => {
+  const { meta, RUT } = cargarApp();
+  const prensa = RUT.piernaA.ej[0]; // 110 kg, sube 10 cada 2 semanas
+  assert.equal(meta(prensa, '2026-12-14'), 110);
+  assert.equal(meta(prensa, '2026-12-27'), 110);
+  assert.equal(meta(prensa, '2026-12-28'), 120); // sem 3: 110/0,9 = 122 → 120
+  assert.equal(meta(prensa, '2027-01-04'), 120); // sem 4
+  assert.equal(meta(prensa, '2027-01-11'), 130); // sem 5
+  const smith = RUT.torsoB.ej[0]; // 65, sube 2,5 cada 3 semanas
+  assert.equal(meta(smith, '2026-12-28'), 72.5);
+  assert.equal(meta(smith, '2027-01-18'), 75); // sem 6
+});
+
+test('grupo muscular de los ejercicios de la rutina', () => {
+  const { grupo, RUT } = cargarApp();
+  const esperado = {
+    'Press de piernas': 'Cuádriceps', 'Extensión de pierna': 'Cuádriceps', 'Curl de piernas acostado': 'Isquios',
+    'Empuje de cadera (máquina)': 'Glúteos', 'Elevación de gemelos sentado': 'Gemelos', 'Vuelos posteriores (polea)': 'Hombro posterior',
+    'Press inclinado en Smith': 'Pecho', 'Mariposa (pec deck)': 'Pecho', 'Jalón al pecho agarre cerrado': 'Espalda',
+    'Remo con apoyo de pecho (mancuernas, c/u)': 'Espalda', 'Elevación lateral en polea': 'Hombro lateral',
+    'Extensión de tríceps sobre la cabeza (polea)': 'Tríceps', 'Curl predicador (barra)': 'Bíceps', 'Sentadilla en máquina': 'Cuádriceps',
+    'Abducción de cadera (máquina)': 'Glúteos', 'Press inclinado con mancuernas (c/u)': 'Pecho', 'Press de pecho (máquina)': 'Pecho',
+    'Jalón al pecho (polea)': 'Espalda', 'Remo sentado (máquina)': 'Espalda', 'Extensión de tríceps a un brazo (polea)': 'Tríceps',
+    'Curl martillo en polea': 'Bíceps', 'Vuelos posteriores (máquina)': 'Hombro posterior', 'Elevación lateral con mancuerna (c/u)': 'Hombro lateral',
+  };
+  for (const k of Object.keys(RUT)) for (const e of RUT[k].ej) assert.equal(grupo(e[0]), esperado[e[0]], e[0]);
+  // nombres que vienen de Hevy
+  assert.equal(grupo('Jalón de tríceps con cuerda'), 'Tríceps');
+  assert.equal(grupo('Máquina para Fondos Sentado'), 'Tríceps');
+  assert.equal(grupo('Remo Alto Iso-Lateral'), 'Hombro lateral');
+  assert.equal(grupo('Press de Hombros (Mancuerna)'), 'Hombro frontal');
+  assert.equal(grupo('Curl por detrás de la espalda (Polea)'), 'Bíceps');
+  assert.equal(grupo('Caminar'), null);
+});
+
+test('retroalimentación por serie: reentrada y doble progresión', () => {
+  const { fbSerie } = cargarApp();
+  const ex = { nombre: 'Press inclinado en Smith', series: [] };
+  assert.equal(fbSerie(ex, S(60, 10, { rir: 2 }), '2026-12-15')[0], 'g');
+  assert.equal(fbSerie(ex, S(60, 10, { rir: 1 }), '2026-12-15')[0], 'w');
+  assert.equal(fbSerie(ex, S(60, 7, { rir: 1 }), '2027-01-05')[0], 'x');
+  assert.match(fbSerie(ex, S(60, 13, { rir: 2 }), '2027-01-05')[1], /Pasaste el tope/);
+  assert.equal(fbSerie(ex, S(60, 10, { tipo: 'calentamiento' }), '2027-01-05'), null);
+});
+
+function sesion(id, fecha, ejercicios, extra = {}) {
+  return [id, { fecha, inicio: fecha + 'T18:00', estado: 'terminada', origen: 'app', rutina: null, ejercicios, ...extra }];
+}
+
+test('doble progresión: sube cuando todas las series llegan al tope', () => {
+  const a = cargarApp();
+  const ex = { nombre: 'Press inclinado en Smith', series: [S(70, 12, { rir: 1 }), S(70, 12, { rir: 2 }), S(70, 12, { rir: 1 })] };
+  assert.match(a.fbEjercicio(ex, '2027-01-05', 'x')[1], /Sube 2,5 kg/);
+  const ex2 = { nombre: 'Press inclinado en Smith', series: [S(70, 12), S(70, 10), S(70, 9)] };
+  assert.match(a.fbEjercicio(ex2, '2027-01-05', 'x')[1], /Repite 70 kg y suma reps/);
+});
+
+test('volumen semanal por músculo y sesiones por semana', () => {
+  const a = cargarApp();
+  a.SES.set(...sesion('s1', '2027-01-04', [
+    { nombre: 'Press de pecho (máquina)', series: [S(60, 10), S(60, 10), S(40, 10, { tipo: 'calentamiento' })] },
+    { nombre: 'Jalón al pecho (polea)', series: [S(70, 10), S(70, 10, { ok: false })] },
+  ]));
+  a.SES.set(...sesion('s2', '2027-01-10', [{ nombre: 'Mariposa (pec deck)', series: [S(70, 10)] }]));
+  a.SES.set(...sesion('s3', '2027-01-11', [{ nombre: 'Mariposa (pec deck)', series: [S(70, 10)] }]));
+  const v = plano(a.volumen('2027-01-04'));
+  assert.equal(v['Pecho'], 3);
+  assert.equal(v['Espalda'], 1);
+  assert.equal(a.sesSemana('2027-01-06').length, 2);
+});
