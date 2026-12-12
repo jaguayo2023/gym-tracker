@@ -6,7 +6,7 @@ Fecha: 12-12-2026 · Rama: `mejoras-nocturnas` (creada desde `main`, sin push)
 
 La app funciona y sus cálculos centrales (meta semanal de peso, doble progresión, 1RM de Epley) estaban bien. Encontré **11 fallas reales** en la app y **2 en el importador de Hevy**, y después arreglé una más que pediste (la 15). Las arreglé todas, con un commit y un test por cada una. Ninguna cambia cómo se ve la app ni la estructura de los datos.
 
-**Actualización 12-12-2026, 03:50 (hora de Chile):** leíste el informe y aprobaste los cambios. Además pediste arreglar que una sesión en la que no anotas nada quede como sesión activa: es el arreglo 15. **Todo esto ya está publicado en tu app** (artifact versión `1797058208-1efc`). GitHub todavía no lo tiene: este entorno no me dejó hacer push, así que el código está en la rama `mejoras-nocturnas` del bundle. Las mejoras de la sección 5 y las decisiones de método **no** se implementaron: siguen como recomendación.
+**Actualización 12-12-2026, 03:50 (hora de Chile):** leíste el informe y aprobaste los cambios. Además pediste arreglar que una sesión en la que no anotas nada quede como sesión activa: es el arreglo 15. **Todo esto ya está publicado en tu app** (artifact versión `1797058208-1efc`). El 12-12 en la tarde se subió todo a `main` en GitHub, junto con la versión publicada de la app, que incluye la estética y las animaciones que agregaste. Las mejoras de la sección 5 y las decisiones de método **no** se implementaron: siguen como recomendación.
 
 Tus datos reales no se tocaron. Los leí una vez desde la base de datos, solo para leer, y trabajé con una copia en el contenedor. Encontré 3 problemas en esos datos que conviene corregir a mano (ver sección 4).
 
@@ -85,6 +85,6 @@ Lo primero que haría: **1, 2 y 3** juntos. Son baratos y atacan el volumen bajo
 ## 6. Estado y qué te queda
 
 1. La app ya tiene todos los arreglos. Si notas algo raro, el artifact guarda la versión anterior (`1797056276-8a46`) y se puede volver a ella.
-2. Actualiza GitHub para que el respaldo quede igual que la app: `git fetch /ruta/gym-tracker-mejoras-nocturnas.bundle mejoras-nocturnas:mejoras-nocturnas`, luego merge a `main` y push (o pídeme que lo haga y apruebo el push).
+2. GitHub (`main`) ya está igual que la app.
 3. Corrige a mano los 3 puntos de la sección 4.
 4. Decide la regla de "sube" con RIR 0 y si avanzamos con las mejoras 1 a 3.
