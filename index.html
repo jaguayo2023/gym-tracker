@@ -163,7 +163,10 @@ const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const r1=x=>Math.round(x*10)/10;
 const kgS=x=>x==null?'–':String(r1(x)).replace('.',',');
 const e1=(kg,r)=>kg*(1+r/30);
-const efect=s=>s&&s.ok!==false&&s.tipo!=='calentamiento'&&s.kg!=null&&s.reps;
+// cuenta: serie hecha que suma al volumen (incluye peso corporal, sin kg).
+// efect: además tiene peso; se usa para cargas, 1RM y progresión.
+const cuenta=s=>!!s&&s.ok!==false&&s.tipo!=='calentamiento'&&s.reps>0;
+const efect=s=>cuenta(s)&&s.kg!=null;
 const reentrada=f=>f<PROG;
 function fila(nombre){for(const k of ORD)for(const e of RUT[k].ej)if(e[0]===nombre)return e;return null}
 function meta(e,f){const sem=semana(f);if(sem<=2)return e[4];return Math.round(e[4]/0.9/e[5])*e[5]+e[5]*Math.floor((sem-3)/e[6])}
@@ -173,10 +176,10 @@ function subeDe(nombre){const e=fila(nombre);if(e)return e[5];const g=grupo(nomb
 let db=null,sample=null,C=null,view='hoy',loaded=false;
 const SES=new Map();
 const lista=()=>[...SES.entries()].map(([id,d])=>({id,...d})).sort((a,b)=>(b.inicio||b.fecha).localeCompare(a.inicio||a.fecha));
-function sesSemana(f){const l=lunes(f),fin=addD(l,7);return lista().filter(s=>s.fecha>=l&&s.fecha<fin&&s.ejercicios?.some(e=>e.series?.some(efect)))}
-function previo(nombre,antesDe,excl){for(const s of lista()){if(s.id===excl||(s.inicio||s.fecha)>=antesDe)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(efect));if(e)return{s,e}}return null}
-function historialEj(nombre,excl,n=5){const out=[];for(const s of lista()){if(s.id===excl)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(efect));if(e)out.push({s,e});if(out.length>=n)break}return out}
-const txtSeries=e=>e.series.filter(efect).map(s=>kgS(s.kg)+'×'+s.reps+(s.rir!=null?' @'+s.rir:'')).join(', ');
+function sesSemana(f){const l=lunes(f),fin=addD(l,7);return lista().filter(s=>s.fecha>=l&&s.fecha<fin&&s.ejercicios?.some(e=>e.series?.some(cuenta)))}
+function previo(nombre,antesDe,excl){for(const s of lista()){if(s.id===excl||(s.inicio||s.fecha)>=antesDe)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)return{s,e}}return null}
+function historialEj(nombre,excl,n=5){const out=[];for(const s of lista()){if(s.id===excl)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)out.push({s,e});if(out.length>=n)break}return out}
+const txtSeries=e=>e.series.filter(cuenta).map(s=>kgS(s.kg)+'×'+s.reps+(s.rir!=null?' @'+s.rir:'')).join(', ');
 
 // ---------- guardado ----------
 let saving=false,again=false,tmr=null;
@@ -423,13 +426,13 @@ $('myes').onclick=()=>{$('modal').classList.add('hide');const f=onYes;onYes=null
 
 // ---------- Progreso ----------
 const vp=$('v-progreso');let selEj=null,selGym='',selSem=null;
-function volumen(l){const v={};for(const m of MUS)v[m]=0;for(const s of lista())if(s.fecha>=l&&s.fecha<addD(l,7))for(const e of s.ejercicios||[]){const g=grupo(e.nombre);if(g in v)v[g]+=e.series.filter(efect).length}return v}
+function volumen(l){const v={};for(const m of MUS)v[m]=0;for(const s of lista())if(s.fecha>=l&&s.fecha<addD(l,7))for(const e of s.ejercicios||[]){const g=grupo(e.nombre);if(g in v)v[g]+=e.series.filter(cuenta).length}return v}
 function serieE1(nombre,gym){const out=[];for(const s of lista().slice().reverse()){if(gym&&s.gimnasio!==gym)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre);if(!e)continue;const ss=e.series.filter(x=>efect(x)&&x.reps<=15);if(!ss.length)continue;const b=ss.reduce((a,x)=>e1(x.kg,x.reps)>e1(a.kg,a.reps)?x:a);out.push({f:s.fecha,y:e1(b.kg,b.reps),t:kgS(b.kg)+'×'+b.reps,v:e.variante||'',g:s.gimnasio||''})}return out}
 function renderProgreso(){
  const f=hoy(),l0=lunes(f);
  const sems=[];for(let k=11;k>=0;k--){const l=addD(l0,-7*k);sems.push({l,n:sesSemana(l).length})}
  const n8=sems.slice(-8).reduce((a,b)=>a+b.n,0)/8;
- const tot=lista().filter(s=>s.ejercicios?.some(e=>e.series?.some(efect))).length;
+ const tot=lista().filter(s=>s.ejercicios?.some(e=>e.series?.some(cuenta))).length;
  selSem=selSem||l0;const vol=volumen(selSem);
  const noms=nombresEj().filter(n=>serieE1(n,'').length>=1);
  if(!selEj||!noms.includes(selEj))selEj=noms.find(n=>fila(n))||noms[0];
@@ -506,7 +509,7 @@ function renderHist(){
  let mes='';
  for(const s of l.slice(0,250)){
   const m=s.fecha.slice(0,7);if(m!==mes){mes=m;h+=`<h3 style="margin-top:16px">${MES[+m.slice(5)-1]} ${m.slice(0,4)}</h3>`}
-  const nser=(s.ejercicios||[]).reduce((a,e)=>a+e.series.filter(efect).length,0);
+  const nser=(s.ejercicios||[]).reduce((a,e)=>a+e.series.filter(cuenta).length,0);
   h+=`<div class="s"><button data-id="${esc(s.id)}" aria-expanded="${abiertoH===s.id}"><span class="d">${DIAS[pd(s.fecha).getDay()]} ${pd(s.fecha).getDate()}</span><span style="flex:1">${esc(RUT[s.rutina]?.n||s.titulo||'Sesión')}${s.gimnasio?' · <span class="mut">'+esc(s.gimnasio)+'</span>':''}${s.estado==='en curso'?' · <span class="w">sin terminar</span>':''}</span><span class="mut">${nser} series</span></button>`;
   if(abiertoH===s.id){
    h+=`<table class="stack"><thead><tr><th>Ejercicio</th><th>Series</th><th>Sensaciones</th></tr></thead><tbody>${(s.ejercicios||[]).map(e=>`<tr><td>${esc(e.nombre)}${e.variante?' <span class="mut">('+esc(e.variante)+')</span>':''}</td><td>${esc(txtSeries(e))}</td><td>${[e.bombeo!=null?'bombeo '+BOMBEO[e.bombeo].toLowerCase():'',e.dolor?'dolor '+e.dolor+'/10 '+(e.zona||''):'',e.notas||''].filter(Boolean).map(esc).join(' · ')}</td></tr>`).join('')}</tbody></table>`;
@@ -555,7 +558,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>

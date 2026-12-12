@@ -98,3 +98,18 @@ test('volumen semanal por músculo y sesiones por semana', () => {
   assert.equal(v['Espalda'], 1);
   assert.equal(a.sesSemana('2027-01-06').length, 2);
 });
+
+test('series sin peso (dominadas, fondos) cuentan para el volumen pero no para el 1RM', () => {
+  const a = cargarApp();
+  a.SES.set(...sesion('s1', '2027-01-04', [
+    { nombre: 'Dominada', series: [{ kg: null, reps: 8, tipo: 'normal' }, { kg: null, reps: 6, tipo: 'normal' }] },
+    { nombre: 'Fondo de Tríceps', series: [{ kg: null, reps: 12, tipo: 'normal' }] },
+  ]));
+  const v = plano(a.volumen('2027-01-04'));
+  assert.equal(v['Espalda'], 2);
+  assert.equal(v['Tríceps'], 1);
+  assert.equal(a.sesSemana('2027-01-04').length, 1);
+  assert.ok(a.cuenta({ kg: null, reps: 8, tipo: 'normal' }));
+  assert.ok(!a.efect({ kg: null, reps: 8, tipo: 'normal' }));
+  assert.equal(a.serieE1('Dominada', '').length, 0);
+});
