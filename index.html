@@ -447,14 +447,15 @@ function serieE1(nombre,gym){const out=[];for(const s of lista().slice().reverse
 function renderProgreso(){
  const f=hoy(),l0=lunes(f);
  const sems=[];for(let k=11;k>=0;k--){const l=addD(l0,-7*k);sems.push({l,n:sesSemana(l).length})}
- const n8=sems.slice(-8).reduce((a,b)=>a+b.n,0)/8;
+ // Promedio de las 8 semanas completas anteriores: la semana en curso va incompleta y lo bajaba.
+ const n8=sems.slice(-9,-1).reduce((a,b)=>a+b.n,0)/8;
  const tot=lista().filter(s=>s.ejercicios?.some(e=>e.series?.some(cuenta))).length;
  selSem=selSem||l0;const vol=volumen(selSem);
  const noms=nombresEj().filter(n=>serieE1(n,'').length>=1);
  if(!selEj||!noms.includes(selEj))selEj=noms.find(n=>fila(n))||noms[0];
  const gyms=[...new Set(lista().map(s=>s.gimnasio).filter(Boolean))];
  let h=`<h2>${n8>=3.5?'Vas en ritmo: '+r1(n8).toString().replace('.',',')+' sesiones por semana':'Constancia: '+r1(n8).toString().replace('.',',')+' sesiones por semana (meta 4)'}</h2>
- <div class="kpis"><div class="kpi"><b>${sesSemana(f).length}/4</b><small>esta semana</small></div><div class="kpi"><b>${r1(n8).toString().replace('.',',')}</b><small>promedio 8 semanas</small></div><div class="kpi"><b>${tot}</b><small>sesiones en total</small></div></div>
+ <div class="kpis"><div class="kpi"><b>${sesSemana(f).length}/4</b><small>esta semana</small></div><div class="kpi"><b>${r1(n8).toString().replace('.',',')}</b><small>promedio 8 semanas anteriores</small></div><div class="kpi"><b>${tot}</b><small>sesiones en total</small></div></div>
  <div class="card"><h3>Sesiones por semana</h3><p class="mut">Últimas 12 semanas. La línea es la meta de 4.</p>
  <div class="cols"><div class="goalline" style="bottom:${4/5*100}%"></div>${sems.map(s=>`<div><small>${s.n||''}</small><span class="${s.n>=4?'full':''}" style="height:${Math.min(s.n,5)/5*100}%"></span></div>`).join('')}</div>
  <div class="colx">${sems.map(s=>`<div>${fcorta(s.l).split(' ')[0]}</div>`).join('')}</div></div>

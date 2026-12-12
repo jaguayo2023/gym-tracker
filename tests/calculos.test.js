@@ -160,3 +160,14 @@ test('el texto guardado se escapa al mostrarlo', () => {
   a.renderProgreso();
   assert.ok(!a.el('v-progreso').innerHTML.includes('<b>7</b>'));
 });
+
+test('el promedio de constancia no cuenta la semana en curso (incompleta)', () => {
+  const a = cargarApp();
+  const l0 = a.lunes(a.hoy());
+  for (let k = 1; k <= 8; k++) for (let d = 0; d < 4; d++) {
+    const f = a.addD(l0, -7 * k + d);
+    a.SES.set(`w${k}d${d}`, a.normSes({ fecha: f, ejercicios: [{ nombre: 'Mariposa (pec deck)', series: [{ kg: 70, reps: 10, tipo: 'normal' }] }] }));
+  }
+  a.renderProgreso();
+  assert.match(a.el('v-progreso').innerHTML, /Vas en ritmo: 4 sesiones por semana/);
+});
