@@ -178,6 +178,15 @@ function subeDe(nombre){const e=fila(nombre);if(e)return e[5];const g=grupo(nomb
 // ---------- estado ----------
 let db=null,sample=null,C=null,view='hoy',loaded=false;
 const SES=new Map();
+// Asegura que un documento de sesión tenga la forma mínima que usa la app.
+// Devuelve null si no tiene fecha válida (se ignora en vez de romper las vistas).
+function normSes(d){
+ if(!d||typeof d!=='object')return null;
+ const f=typeof d.fecha==='string'&&/^\d{4}-\d{2}-\d{2}/.test(d.fecha)?d.fecha.slice(0,10):typeof d.inicio==='string'&&/^\d{4}-\d{2}-\d{2}/.test(d.inicio)?d.inicio.slice(0,10):null;
+ if(!f)return null;
+ const ej=Array.isArray(d.ejercicios)?d.ejercicios.filter(e=>e&&typeof e==='object').map(e=>({...e,nombre:String(e.nombre??''),series:Array.isArray(e.series)?e.series.filter(x=>x&&typeof x==='object'):[]})):[];
+ return{...d,fecha:f,inicio:typeof d.inicio==='string'?d.inicio:f,ejercicios:ej};
+}
 const lista=()=>[...SES.entries()].map(([id,d])=>({id,...d})).sort((a,b)=>(b.inicio||b.fecha).localeCompare(a.inicio||a.fecha));
 function sesSemana(f){const l=lunes(f),fin=addD(l,7);return lista().filter(s=>s.fecha>=l&&s.fecha<fin&&s.ejercicios?.some(e=>e.series?.some(cuenta)))}
 function previo(nombre,antesDe,excl){for(const s of lista()){if(s.id===excl||(s.inicio||s.fecha)>=antesDe)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)return{s,e}}return null}
@@ -559,7 +568,7 @@ addEventListener('hashchange',route);
 // ---------- arranque ----------
 route();
 (async()=>{
- try{const d=localStorage.getItem('entreno-borrador');if(d){const b=JSON.parse(d);if(b&&b.estado==='en curso'&&b.id)SES.set(b.id,(({id,...r})=>r)(b))}}catch(e){}
+ try{const d=localStorage.getItem('entreno-borrador');if(d){const b=JSON.parse(d);const n=b&&b.estado==='en curso'&&b.id&&normSes(b);if(n)SES.set(b.id,(({id,...r})=>r)(n))}}catch(e){}
  const cl=typeof claude!=='undefined'?claude:null;
  db=cl?await cl.use('db').catch(()=>null):null;
  sample=cl?await cl.use('sample').catch(()=>null):null;
@@ -567,7 +576,7 @@ route();
  const to=setTimeout(()=>status('Tus datos aún no cargan; revisa la conexión'),10000);
  db.collection('sesiones').onSnapshot(snap=>{
   if(!snap.metadata.fromCache){clearTimeout(to);if(!loaded)status('Listo')}
-  for(const ch of snap.docChanges()){const id=ch.doc.id;if(C&&C.id===id&&loaded)continue;if(ch.type==='removed')SES.delete(id);else SES.set(id,ch.doc.data())}
+  for(const ch of snap.docChanges()){const id=ch.doc.id;if(C&&C.id===id&&loaded)continue;const d=ch.type==='removed'?null:normSes(ch.doc.data());if(d)SES.set(id,d);else SES.delete(id)}
   loaded=true;
   if(view==='hoy'&&C)cabecera();else render();
  },e=>{clearTimeout(to);status('No pude leer tus datos ('+e.code+')')});
@@ -575,7 +584,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,hoy,numCampo,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>

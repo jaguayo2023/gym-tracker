@@ -136,3 +136,20 @@ test('validación de números ingresados', () => {
   assert.equal(numCampo('sueno', '30'), null);
   assert.equal(numCampo('kg', 'abc'), null);
 });
+
+test('documentos incompletos no rompen las vistas', () => {
+  const a = cargarApp();
+  const malos = [
+    { fecha: '2027-01-04' },                                   // sin ejercicios
+    { inicio: '2027-01-05T10:00', ejercicios: [{ nombre: 'Mariposa (pec deck)' }] }, // sin fecha ni series
+    { fecha: '2027-01-06', ejercicios: [null, { series: [null, { kg: 50, reps: 10 }] }] },
+    { titulo: 'sin fecha' },
+  ];
+  malos.forEach((d, i) => { const n = a.normSes(d); if (n) a.SES.set('m' + i, n); });
+  assert.equal(a.SES.size, 3, 'el documento sin fecha se ignora');
+  assert.equal(a.SES.get('m1').fecha, '2027-01-05');
+  assert.doesNotThrow(() => a.lista());
+  assert.doesNotThrow(() => a.volumen('2027-01-04'));
+  assert.doesNotThrow(() => a.renderHist());
+  assert.doesNotThrow(() => a.renderProgreso());
+});
