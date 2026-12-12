@@ -113,3 +113,12 @@ test('series sin peso (dominadas, fondos) cuentan para el volumen pero no para e
   assert.ok(!a.efect({ kg: null, reps: 8, tipo: 'normal' }));
   assert.equal(a.serieE1('Dominada', '').length, 0);
 });
+
+test('grupo muscular: casos que antes caían en el músculo equivocado', () => {
+  const { grupo } = cargarApp();
+  assert.equal(grupo('Patada de Tríceps (Mancuerna)'), 'Tríceps');
+  assert.equal(grupo('Patada de Glúteo (Máquina)'), 'Glúteos');
+  assert.equal(grupo('Remo al Mentón (Barra)'), 'Hombro lateral');
+  assert.equal(grupo('Aducción de Cadera (Máquina)'), null, 'aductores no son glúteos');
+  assert.equal(grupo('Abducción de cadera (máquina)'), 'Glúteos');
+});
