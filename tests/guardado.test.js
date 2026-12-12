@@ -42,3 +42,18 @@ test('lo guardado en memoria es una copia, no la sesión que se sigue editando',
   a.C.ejercicios[0].series.push({ kg: 70, reps: 10, tipo: 'normal', ok: true });
   assert.equal(a.SES.get('app-2').ejercicios[0].series.length, 0);
 });
+
+test('borrar una sesión en curso también borra su borrador local', async () => {
+  const borrador = { id: 'app-3', fecha: '2027-01-04', inicio: '2027-01-04T18:00', estado: 'en curso', ejercicios: [] };
+  const a = cargarApp({ localStorage: { 'entreno-borrador': JSON.stringify(borrador) } });
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(a.SES.has('app-3'), 'el borrador se carga al abrir');
+  const db = dbFalsa();
+  a.db = db;
+  await a.borrarSesion('app-3');
+  assert.ok(!a.SES.has('app-3'));
+  assert.equal(a.localStorage.get('entreno-borrador'), undefined);
+  const b = cargarApp({ localStorage: Object.fromEntries(a.localStorage) });
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(!b.SES.has('app-3'), 'no reaparece al recargar');
+});

@@ -523,9 +523,19 @@ function renderHist(){
  }
  vhi.innerHTML=h+'</div>';
 }
+// Borra la sesión de la base de datos y también el borrador local si es esa misma;
+// si no, una sesión "en curso" borrada reaparecía al recargar la app.
+async function borrarSesion(id){
+ try{
+  await db.doc('sesiones/'+id).delete();SES.delete(id);
+  try{const b=JSON.parse(localStorage.getItem('entreno-borrador')||'null');if(b&&b.id===id)localStorage.removeItem('entreno-borrador')}catch(x){}
+  if(C&&C.id===id)C=null;
+  renderHist();
+ }catch(x){status('No se pudo borrar')}
+}
 vhi.addEventListener('click',e=>{
  const ed=e.target.closest('[data-ed]');if(ed){abrir(ed.dataset.ed);return}
- const del=e.target.closest('[data-del]');if(del){const id=del.dataset.del;ask('¿Borrar esta sesión? No se puede deshacer.',async()=>{try{await db.doc('sesiones/'+id).delete();SES.delete(id);renderHist()}catch(x){status('No se pudo borrar')}});return}
+ const del=e.target.closest('[data-del]');if(del){const id=del.dataset.del;ask('¿Borrar esta sesión? No se puede deshacer.',()=>borrarSesion(id));return}
  const b=e.target.closest('button[data-id]');if(b){abiertoH=abiertoH===b.dataset.id?null:b.dataset.id;renderHist()}
 });
 
@@ -560,7 +570,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
