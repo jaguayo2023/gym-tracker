@@ -1,0 +1,7 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Torso smartfit","20 oct 2026, 18:30","20 oct 2026, 19:40","","Press de Banca Inclinado (Mancuerna)","","","0","warmup","20","12","","",""
+"Torso smartfit","20 oct 2026, 18:30","20 oct 2026, 19:40","","Press de Banca Inclinado (Mancuerna)","","","1","normal","64","8","","","8.5"
+"Torso smartfit","20 oct 2026, 18:30","20 oct 2026, 19:40","","Remo con Mancuerna","","","0","normal","64","10","","","9.5"
+"Torso smartfit","20 oct 2026, 18:30","20 oct 2026, 19:40","","Dominada","","","0","failure","","8","","","7.5"
+"Pierna","3 mar 2026, 10:00","","","Caminar","","Prieto","0","normal","","","1.2","900",""
+"Pierna","3 mar 2026, 10:00","","","Press de Piernas","","","0","dropset","120.5","12","","","10"

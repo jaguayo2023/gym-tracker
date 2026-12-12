@@ -1,2 +1,4 @@
 __pycache__/
 *.csv
+# CSV de ejemplo inventado para los tests (no son datos reales)
+!tests/hevy_ejemplo.csv
