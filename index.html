@@ -252,8 +252,8 @@ function fbEjercicio(ex,f,sid){
 function fbDolor(ex,sid){
  const d=+ex.dolor||0;if(!d)return null;
  const z=ex.zona||'';
- const n=lista().filter(s=>s.id!==sid&&s.ejercicios?.some(e=>(+e.dolor||0)>0&&e.zona===z)).length;
- const rep=n?' Es la '+(n+1)+'ª vez que anotas molestia en '+z.toLowerCase()+'.':'';
+ const n=z?lista().filter(s=>s.id!==sid&&s.ejercicios?.some(e=>(+e.dolor||0)>0&&e.zona===z)).length:0;
+ const rep=n?' Es la '+(n+1)+'ª vez que anotas molestia en '+z.toLowerCase()+'.':z?'':' Marca la zona para poder seguirla.';
  if(z==='Espalda baja')return['x','Para este ejercicio. Ya tuviste un tirón lumbar (pullover, jun 2026): no sigas con dolor en la espalda baja. Cámbialo por una variante con el pecho o la espalda apoyados. Si dura más de unos días, ve a un kinesiólogo.'+rep];
  if(d>=5)return['x','Dolor alto: para el ejercicio y no lo fuerces. Si sigue mañana o es punzante, consulta a un médico o kinesiólogo.'+rep];
  if(d>=3)return['w','Molestia moderada: baja la carga 10–20% o cambia la variante. Si se repite dos sesiones, cambia el ejercicio.'+rep];

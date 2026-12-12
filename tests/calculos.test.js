@@ -171,3 +171,14 @@ test('el promedio de constancia no cuenta la semana en curso (incompleta)', () =
   a.renderProgreso();
   assert.match(a.el('v-progreso').innerHTML, /Vas en ritmo: 4 sesiones por semana/);
 });
+
+test('alerta de dolor: cuenta repeticiones por zona y pide la zona si falta', () => {
+  const a = cargarApp();
+  a.SES.set('p1', a.normSes({ fecha: '2027-01-04', ejercicios: [{ nombre: 'Mariposa (pec deck)', dolor: 3, zona: 'Hombro', series: [] }] }));
+  a.SES.set('p2', a.normSes({ fecha: '2027-01-05', ejercicios: [{ nombre: 'Remo sentado (máquina)', dolor: 2, zona: '', series: [] }] }));
+  assert.match(a.fbDolor({ dolor: 4, zona: 'Hombro' }, 'nueva')[1], /2ª vez que anotas molestia en hombro/);
+  const sinZona = a.fbDolor({ dolor: 2, zona: '' }, 'nueva')[1];
+  assert.doesNotMatch(sinZona, /molestia en \./);
+  assert.match(sinZona, /Marca la zona/);
+  assert.equal(a.fbDolor({ dolor: 2, zona: 'Espalda baja' }, 'nueva')[0], 'x');
+});
