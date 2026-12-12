@@ -271,6 +271,8 @@ function renderInicio(){
 }
 function nuevaSesion(rk){OPEN.clear();
  const f=hoy(),r=RUT[rk];
+ // Si ya hay una sesión sin terminar de hoy con la misma rutina, se continúa esa (evita duplicados por doble toque).
+ const ab=lista().find(s=>s.estado==='en curso'&&s.fecha===f&&(s.rutina||null)===(rk||null));if(ab){abrir(ab.id);return}
  const ult=lista().find(s=>s.gimnasio);
  C={id:'app-'+Date.now().toString(36),fecha:f,inicio:ahora(),fin:null,rutina:rk||null,titulo:r?r.n:'Sesión libre',gimnasio:ult?ult.gimnasio:'',energia:null,sueno:null,notas:'',origen:'app',estado:'en curso',ejercicios:[]};
  if(r)for(const e of r.ej)C.ejercicios.push(nuevoEj(e[0],f));
@@ -570,7 +572,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,hoy,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>

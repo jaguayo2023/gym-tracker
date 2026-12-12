@@ -57,3 +57,16 @@ test('borrar una sesión en curso también borra su borrador local', async () =>
   await new Promise(r => setTimeout(r, 0));
   assert.ok(!b.SES.has('app-3'), 'no reaparece al recargar');
 });
+
+test('tocar dos veces la misma rutina no crea dos sesiones', () => {
+  const a = cargarApp();
+  a.nuevaSesion('torsoA');
+  const primera = a.C.id;
+  a.SES.set(primera, (({ id, ...r }) => r)(JSON.parse(JSON.stringify(a.C))));
+  a.C = null;
+  a.nuevaSesion('torsoA');
+  assert.equal(a.C.id, primera);
+  a.C = null;
+  a.nuevaSesion('piernaA');
+  assert.notEqual(a.C.id, primera, 'otra rutina sí crea sesión nueva');
+});
