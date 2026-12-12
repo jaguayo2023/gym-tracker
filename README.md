@@ -1,4 +1,4 @@
-# Entreno
+# Gym Tracker by Josesito23
 
 App personal para registrar entrenamientos de gimnasio desde el celular, con retroalimentación al anotar y análisis del progreso.
 
