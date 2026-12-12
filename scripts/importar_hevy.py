@@ -60,7 +60,8 @@ def es_mancuerna(nombre):
 def rir_desde_rpe(rpe):
     if rpe is None:
         return None
-    return max(0, round(10 - rpe))
+    # Redondeo hacia arriba en .5 (round() de Python redondea al par: 9,5 daba RIR 0 y 7,5 daba 2).
+    return max(0, int(10 - rpe + 0.5))
 
 
 def gym(t):

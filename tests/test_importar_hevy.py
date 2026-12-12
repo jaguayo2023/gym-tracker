@@ -41,6 +41,12 @@ class Importador(unittest.TestCase):
         self.assertEqual(remo['nombre'], 'Remo con Mancuerna')
         self.assertEqual(remo['series'][0]['kg'], 32)
 
+    def test_rir_desde_rpe(self):
+        self.assertEqual([ih.rir_desde_rpe(x) for x in (10, 9.5, 9, 8.5, 8, 7.5, 6, None)], [0, 1, 1, 2, 2, 3, 4, None])
+        t = sesiones()['hevy-20261020-1830']['ejercicios']
+        self.assertEqual(t[0]['series'][1]['rir'], 2)  # RPE 8,5
+        self.assertEqual(t[1]['series'][0]['rir'], 1)  # RPE 9,5
+
     def test_peso_corporal_queda_sin_kg(self):
         dom = sesiones()['hevy-20261020-1830']['ejercicios'][2]
         self.assertEqual(dom['nombre'], 'Dominada')
