@@ -153,3 +153,10 @@ test('documentos incompletos no rompen las vistas', () => {
   assert.doesNotThrow(() => a.renderHist());
   assert.doesNotThrow(() => a.renderProgreso());
 });
+
+test('el texto guardado se escapa al mostrarlo', () => {
+  const a = cargarApp();
+  a.SES.set('x', a.normSes({ fecha: '2027-01-04', energia: '<img src=x onerror=alert(1)>', ejercicios: [{ nombre: 'Mariposa (pec deck)', dolor: '<b>7</b>', zona: 'Hombro', series: [] }] }));
+  a.renderProgreso();
+  assert.ok(!a.el('v-progreso').innerHTML.includes('<b>7</b>'));
+});

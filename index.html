@@ -465,7 +465,7 @@ function renderProgreso(){
  <div class="grid2"><select id="pej">${noms.map(n=>`<option${n===selEj?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="pgym"><option value="">Todos los gimnasios</option>${gyms.map(g=>`<option${g===selGym?' selected':''}>${esc(g)}</option>`).join('')}</select></div>
  <div id="e1k"></div><svg id="e1g" role="img" aria-label="Gráfico de 1RM estimado"></svg><div id="e1t" class="mut"></div></div>`;
  const dol=[];for(const s of lista())for(const e of s.ejercicios||[])if(+e.dolor>0)dol.push({s,e});
- h+=`<div class="card"><h3>Dolores y molestias</h3>${dol.length?`<div class="hist">${dol.slice(0,10).map(({s,e})=>`<div class="s"><b>${fcorta(s.fecha)}</b> · ${esc(e.nombre)} · ${e.dolor}/10 ${esc(e.zona||'')}${e.notas?' · '+esc(e.notas):''}</div>`).join('')}</div>`:'<p class="mut">Sin molestias anotadas. Si algo duele, anótalo en "Sensaciones" del ejercicio.</p>'}</div>`;
+ h+=`<div class="card"><h3>Dolores y molestias</h3>${dol.length?`<div class="hist">${dol.slice(0,10).map(({s,e})=>`<div class="s"><b>${fcorta(s.fecha)}</b> · ${esc(e.nombre)} · ${esc(e.dolor)}/10 ${esc(e.zona||'')}${e.notas?' · '+esc(e.notas):''}</div>`).join('')}</div>`:'<p class="mut">Sin molestias anotadas. Si algo duele, anótalo en "Sensaciones" del ejercicio.</p>'}</div>`;
  if(sample)h+=`<div class="card"><h3>Análisis en el tiempo</h3><p class="mut">Claude revisa todo tu historial: constancia, progreso por ejercicio, volumen, sensaciones y dolores.</p><button class="btn p" id="anal">Pedir análisis</button><div id="analout"></div></div>`;
  vp.innerHTML=h;
  $('psem').onchange=e=>{selSem=e.target.value;renderProgreso()};
@@ -529,7 +529,7 @@ function renderHist(){
   h+=`<div class="s"><button data-id="${esc(s.id)}" aria-expanded="${abiertoH===s.id}"><span class="d">${DIAS[pd(s.fecha).getDay()]} ${pd(s.fecha).getDate()}</span><span style="flex:1">${esc(RUT[s.rutina]?.n||s.titulo||'Sesión')}${s.gimnasio?' · <span class="mut">'+esc(s.gimnasio)+'</span>':''}${s.estado==='en curso'?' · <span class="w">sin terminar</span>':''}</span><span class="mut">${nser} series</span></button>`;
   if(abiertoH===s.id){
    h+=`<table class="stack"><thead><tr><th>Ejercicio</th><th>Series</th><th>Sensaciones</th></tr></thead><tbody>${(s.ejercicios||[]).map(e=>`<tr><td>${esc(e.nombre)}${e.variante?' <span class="mut">('+esc(e.variante)+')</span>':''}</td><td>${esc(txtSeries(e))}</td><td>${[e.bombeo!=null?'bombeo '+BOMBEO[e.bombeo].toLowerCase():'',e.dolor?'dolor '+e.dolor+'/10 '+(e.zona||''):'',e.notas||''].filter(Boolean).map(esc).join(' · ')}</td></tr>`).join('')}</tbody></table>`;
-   if(s.energia||s.sueno||s.notas)h+=`<p class="mut">${s.energia?'Energía '+s.energia+'/5. ':''}${s.sueno?'Sueño '+s.sueno+' h. ':''}${esc(s.notas||'')}</p>`;
+   if(s.energia||s.sueno||s.notas)h+=`<p class="mut">${s.energia?'Energía '+esc(s.energia)+'/5. ':''}${s.sueno?'Sueño '+esc(s.sueno)+' h. ':''}${esc(s.notas||'')}</p>`;
    if(s.resumen)h+=`<div class="cl"><b>Resumen de Claude</b>${esc(s.resumen)}</div>`;
    h+=`<div class="row" style="margin:8px 0"><button class="btn s p" data-ed="${esc(s.id)}">Editar</button><button class="btn s" data-del="${esc(s.id)}">Borrar</button></div>`;
   }
