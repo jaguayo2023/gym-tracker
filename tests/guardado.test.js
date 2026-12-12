@@ -36,7 +36,7 @@ test('lo guardado en memoria es una copia, no la sesión que se sigue editando',
   const a = cargarApp();
   const db = dbFalsa();
   a.db = db;
-  a.C = { id: 'app-2', fecha: '2027-01-04', inicio: '2027-01-04T18:00', estado: 'en curso', ejercicios: [{ nombre: 'Mariposa (pec deck)', series: [] }] };
+  a.C = { id: 'app-2', fecha: '2027-01-04', inicio: '2027-01-04T18:00', estado: 'en curso', notas: 'con algo anotado', ejercicios: [{ nombre: 'Mariposa (pec deck)', series: [] }] };
   const p = a.flush();
   await db.liberar(); await p;
   a.C.ejercicios[0].series.push({ kg: 70, reps: 10, tipo: 'normal', ok: true });
@@ -44,7 +44,7 @@ test('lo guardado en memoria es una copia, no la sesión que se sigue editando',
 });
 
 test('borrar una sesión en curso también borra su borrador local', async () => {
-  const borrador = { id: 'app-3', fecha: '2027-01-04', inicio: '2027-01-04T18:00', estado: 'en curso', ejercicios: [] };
+  const borrador = { id: 'app-3', fecha: '2027-01-04', inicio: '2027-01-04T18:00', estado: 'en curso', notas: 'con algo anotado', ejercicios: [] };
   const a = cargarApp({ localStorage: { 'entreno-borrador': JSON.stringify(borrador) } });
   await new Promise(r => setTimeout(r, 0));
   assert.ok(a.SES.has('app-3'), 'el borrador se carga al abrir');
@@ -69,4 +69,58 @@ test('tocar dos veces la misma rutina no crea dos sesiones', () => {
   a.C = null;
   a.nuevaSesion('piernaA');
   assert.notEqual(a.C.id, primera, 'otra rutina sí crea sesión nueva');
+});
+
+test('una sesión sin nada anotado no se guarda ni queda como sesión activa', async () => {
+  const a = cargarApp();
+  const db = dbFalsa();
+  a.db = db;
+  a.nuevaSesion('torsoB');
+  assert.ok(a.vacia(a.C));
+  await a.flush(); await db.liberar();
+  assert.equal(db.docs.size, 0, 'no se escribe en la base de datos');
+  a.salir();
+  assert.equal(a.C, null);
+  assert.equal(a.SES.size, 0);
+  assert.equal(a.localStorage.get('entreno-borrador'), undefined, 'tampoco queda el borrador');
+  const b = cargarApp({ localStorage: Object.fromEntries(a.localStorage) });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(b.SES.size, 0);
+});
+
+test('una sesión vacía que ya estaba guardada se descarta al salir', async () => {
+  const a = cargarApp();
+  const db = dbFalsa();
+  a.db = db;
+  const vieja = { fecha: a.hoy(), inicio: a.hoy() + 'T03:00', estado: 'en curso', rutina: 'torsoA', titulo: 'Torso A', ejercicios: [{ nombre: 'Press de pecho (máquina)', series: [{ kg: 60, reps: null, rir: null, tipo: 'normal', ok: false }] }] };
+  db.docs.set('sesiones/vieja', vieja);
+  a.SES.set('vieja', a.normSes(vieja));
+  a.renderInicio && a.renderInicio();
+  a.nuevaSesion('torsoA');           // reabre la existente en vez de duplicar
+  assert.equal(a.C.id, 'vieja');
+  a.salir();
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(!a.SES.has('vieja'));
+  assert.ok(!db.docs.has('sesiones/vieja'));
+});
+
+test('con una serie anotada la sesión sí se guarda', async () => {
+  const a = cargarApp();
+  const db = dbFalsa();
+  a.db = db;
+  a.nuevaSesion('torsoB');
+  a.C.ejercicios[0].series[0] = { kg: 65, reps: 10, rir: 2, tipo: 'normal', ok: true };
+  assert.ok(!a.vacia(a.C));
+  const id = a.C.id;
+  a.salir();
+  await db.liberar();
+  assert.ok(db.docs.has('sesiones/' + id));
+});
+
+test('no se puede terminar una sesión vacía', async () => {
+  const a = cargarApp();
+  a.nuevaSesion('piernaA');
+  await a.terminar();
+  assert.equal(a.C.estado, 'en curso');
+  assert.match(a.status(), /No has anotado ninguna serie/);
 });

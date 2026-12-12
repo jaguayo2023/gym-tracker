@@ -169,6 +169,8 @@ const e1=(kg,r)=>r===1?kg:kg*(1+r/30);
 const cuenta=s=>!!s&&s.ok!==false&&s.tipo!=='calentamiento'&&s.reps>0;
 const efect=s=>cuenta(s)&&s.kg!=null;
 const reentrada=f=>f<PROG;
+// Sesión vacía: sin series anotadas ni sensaciones ni notas. No se guarda ni cuenta como sesión activa.
+const vacia=s=>!!s&&!s.notas&&s.energia==null&&s.sueno==null&&!s.resumen&&!(s.ejercicios||[]).some(e=>e.notas||e.variante||+e.dolor>0||e.bombeo!=null||e.claude||(e.series||[]).some(x=>x&&(x.ok||x.reps!=null)));
 // Lee un número de un campo: null si está vacío o fuera de rango (kg negativos, reps con decimales, etc.).
 const LIM={kg:[0,1000,false],reps:[0,200,true],rir:[0,10,true],sueno:[0,24,false]};
 function numCampo(k,v){if(v===''||v==null)return null;const n=+v,[lo,hi,ent]=LIM[k]||[-Infinity,Infinity,false];if(!Number.isFinite(n)||n<lo||n>hi||(ent&&!Number.isInteger(n)))return null;return n}
@@ -204,6 +206,7 @@ function queue(ms=600){try{localStorage.setItem('entreno-borrador',JSON.stringif
 // deja pendiente esa misma sesión: así no se pierde el último cambio aunque se cierre el editor.
 async function flush(doc=C){
  if(!doc||!db){if(!db)status('Sin conexión: guardado solo en este equipo');return}
+ if(doc.estado==='en curso'&&vacia(doc)&&!SES.has(doc.id))return;
  if(saving){pend=doc;return}
  saving=true;status('Guardando…');
  const {id,...data}=JSON.parse(JSON.stringify(doc));data.actualizado=ahora();
@@ -272,7 +275,7 @@ function sugerida(){
 }
 function renderInicio(){
  const f=hoy(),sug=sugerida(),hechas=new Set(sesSemana(f).map(s=>s.rutina));
- const abierta=lista().find(s=>s.estado==='en curso'&&s.fecha>=addD(f,-1));
+ const abierta=lista().find(s=>s.estado==='en curso'&&s.fecha>=addD(f,-1)&&!vacia(s));
  const sem=semana(f);
  let h='';
  if(abierta)h+=`<div class="banner"><b>Tienes una sesión sin terminar</b> (${esc(RUT[abierta.rutina]?.n||abierta.titulo||'Libre')}, ${fcorta(abierta.fecha)}).<div class="row" style="margin-top:8px"><button class="btn p s" data-act="abrir" data-id="${esc(abierta.id)}">Continuar</button></div></div>`;
@@ -291,7 +294,8 @@ function nuevaSesion(rk){OPEN.clear();
  const ult=lista().find(s=>s.gimnasio);
  C={id:'app-'+Date.now().toString(36),fecha:f,inicio:ahora(),fin:null,rutina:rk||null,titulo:r?r.n:'Sesión libre',gimnasio:ult?ult.gimnasio:'',energia:null,sueno:null,notas:'',origen:'app',estado:'en curso',ejercicios:[]};
  if(r)for(const e of r.ej)C.ejercicios.push(nuevoEj(e[0],f));
- queue(0);renderEditor();scrollTo(0,0);
+ try{localStorage.setItem('entreno-borrador',JSON.stringify(C))}catch(e){}
+ renderEditor();scrollTo(0,0);
 }
 function nuevoEj(nombre,f){
  const e=fila(nombre),p=previo(nombre,'9999',null);
@@ -372,7 +376,7 @@ vh.addEventListener('click',ev=>{
  if(a==='abrir'){abrir(b.dataset.id);return}
  if(!C)return;
  const ex=C.ejercicios[i];
- if(a==='cerrar'){flush();C=null;stopTimer();renderInicio();return}
+ if(a==='cerrar'){salir();return}
  if(a==='energia'){C.energia=+b.dataset.v;queue();renderEditor();return}
  if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;startTimer(s.tipo==='calentamiento'?60:(grupo(ex.nombre)&&['Cuádriceps','Isquios','Glúteos','Pecho','Espalda'].includes(grupo(ex.nombre))?150:105))}queue(0);reCard(i);return}
  if(a==='tipo'){const t=['normal','calentamiento','fallo','drop'];const s=ex.series[j];s.tipo=t[(t.indexOf(s.tipo)+1)%4];queue();reCard(i);return}
@@ -396,6 +400,15 @@ vh.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.k==='fecha')ren
 const OPEN=new Set();
 vh.addEventListener('toggle',ev=>{const d=ev.target;if(d.matches&&d.matches('details.sens')){d.open?OPEN.add(+d.dataset.i):OPEN.delete(+d.dataset.i)}},true);
 let rc=null;function reCardSoon(i,ms=900){clearTimeout(rc);rc=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest('#ex'+i)&&a.tagName==='INPUT'&&a.type!=='range')return;reCard(i)},ms)}
+// Salir del editor. Si la sesión quedó vacía (no anotaste nada) se descarta: no queda como "sin terminar".
+function salir(){
+ const c=C;C=null;stopTimer();
+ if(c&&c.estado==='en curso'&&vacia(c)){
+  try{const b=JSON.parse(localStorage.getItem('entreno-borrador')||'null');if(b&&b.id===c.id)localStorage.removeItem('entreno-borrador')}catch(x){}
+  if(SES.has(c.id)){SES.delete(c.id);if(db)db.doc('sesiones/'+c.id).delete().catch(()=>status('No se pudo descartar la sesión vacía'))}
+ }else flush(c);
+ renderInicio();
+}
 function abrir(id){OPEN.clear();const s=SES.get(id);if(!s)return;C=JSON.parse(JSON.stringify({id,...s}));location.hash='#hoy';show('hoy');renderEditor();scrollTo(0,0)}
 
 // ---------- Claude ----------
@@ -415,6 +428,7 @@ Escribe 2 a 4 frases: 1) qué peso y reps hacer la próxima vez y por qué, seg�
  catch(e){sp.textContent=e.code==='not_granted'?'No diste permiso para consultar a Claude. La retroalimentación de arriba sigue funcionando.':e.code==='rate_limited'?'Claude está ocupado; intenta en un rato.':'No pude consultar a Claude ahora.'}
 }
 async function terminar(){
+ if(vacia(C)){status('No has anotado ninguna serie: no hay nada que terminar');return}
  C.estado='terminada';C.fin=C.fin||ahora();
  C.ejercicios=C.ejercicios.map(e=>({...e,series:e.series.filter(s=>s.ok||(s.reps&&s.kg!=null)).map(s=>({...s,ok:true}))}));
  queue(0);renderEditor();
@@ -572,7 +586,7 @@ addEventListener('hashchange',route);
 // ---------- arranque ----------
 route();
 (async()=>{
- try{const d=localStorage.getItem('entreno-borrador');if(d){const b=JSON.parse(d);const n=b&&b.estado==='en curso'&&b.id&&normSes(b);if(n)SES.set(b.id,(({id,...r})=>r)(n))}}catch(e){}
+ try{const d=localStorage.getItem('entreno-borrador');if(d){const b=JSON.parse(d);const n=b&&b.estado==='en curso'&&b.id&&!vacia(b)&&normSes(b);if(n)SES.set(b.id,(({id,...r})=>r)(n))}}catch(e){}
  const cl=typeof claude!=='undefined'?claude:null;
  db=cl?await cl.use('db').catch(()=>null):null;
  sample=cl?await cl.use('sample').catch(()=>null):null;
@@ -588,7 +602,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
