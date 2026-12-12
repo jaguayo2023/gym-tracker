@@ -17,7 +17,7 @@ function elemento() {
       toggle: (c, on) => (on ?? !clases.has(c)) ? clases.add(c) : clases.delete(c),
       contains: c => clases.has(c),
     },
-    addEventListener() {}, removeEventListener() {}, focus() {}, scrollIntoView() {},
+    addEventListener() {}, removeEventListener() {}, focus() {}, scrollIntoView() {}, appendChild() {}, remove() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
     setAttribute() {}, querySelector: () => elemento(), closest: () => null,
     set onclick(f) {}, set onchange(f) {},
   };
@@ -31,7 +31,9 @@ function cargarApp(opciones = {}) {
   const ctx = {
     console, Date, Math, JSON, Map, Set, Promise, Number, String, Array, Object, RegExp, Error,
     setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout, setInterval: () => 0, clearInterval() {},
-    document: { getElementById: id => { if (!els.has(id)) els.set(id, elemento()); return els.get(id); }, activeElement: null },
+    document: { getElementById: id => { if (!els.has(id)) els.set(id, elemento()); return els.get(id); }, activeElement: null, body: elemento(), createElement: () => elemento() },
+    matchMedia: () => ({ matches: true }), // "reducir movimiento": sin animaciones en los tests
+    navigator: {}, requestAnimationFrame: f => setTimeout(f, 0),
     location: { hash: '' },
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     addEventListener() {}, scrollTo() {},
