@@ -183,3 +183,14 @@ test('alerta de dolor: cuenta repeticiones por zona y pide la zona si falta', ()
   assert.match(sinZona, /Marca la zona/);
   assert.equal(a.fbDolor({ dolor: 2, zona: 'Espalda baja' }, 'nueva')[0], 'x');
 });
+
+test('lista() se actualiza al agregar o borrar sesiones', () => {
+  const a = cargarApp();
+  a.SES.set('a', a.normSes({ fecha: '2027-01-04', ejercicios: [] }));
+  assert.equal(a.lista().length, 1);
+  assert.equal(a.lista(), a.lista(), 'sin cambios reutiliza la misma lista');
+  a.SES.set('b', a.normSes({ fecha: '2027-01-06', ejercicios: [] }));
+  assert.deepEqual(plano(a.lista().map(s => s.id)), ['b', 'a']);
+  a.SES.delete('b');
+  assert.deepEqual(plano(a.lista().map(s => s.id)), ['a']);
+});

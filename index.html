@@ -178,7 +178,9 @@ function subeDe(nombre){const e=fila(nombre);if(e)return e[5];const g=grupo(nomb
 
 // ---------- estado ----------
 let db=null,sample=null,C=null,view='hoy',loaded=false;
-const SES=new Map();
+// SES avisa cada cambio para que lista() no reordene todo en cada llamada (se llama decenas de veces por pantalla).
+let LV=0,LCv=-1,LC=[];
+const SES=new (class extends Map{set(k,v){LV++;return super.set(k,v)}delete(k){LV++;return super.delete(k)}clear(){LV++;return super.clear()}})();
 // Asegura que un documento de sesión tenga la forma mínima que usa la app.
 // Devuelve null si no tiene fecha válida (se ignora en vez de romper las vistas).
 function normSes(d){
@@ -188,7 +190,7 @@ function normSes(d){
  const ej=Array.isArray(d.ejercicios)?d.ejercicios.filter(e=>e&&typeof e==='object').map(e=>({...e,nombre:String(e.nombre??''),series:Array.isArray(e.series)?e.series.filter(x=>x&&typeof x==='object'):[]})):[];
  return{...d,fecha:f,inicio:typeof d.inicio==='string'?d.inicio:f,ejercicios:ej};
 }
-const lista=()=>[...SES.entries()].map(([id,d])=>({id,...d})).sort((a,b)=>(b.inicio||b.fecha).localeCompare(a.inicio||a.fecha));
+const lista=()=>{if(LCv!==LV){LC=[...SES.entries()].map(([id,d])=>({id,...d})).sort((a,b)=>(b.inicio||b.fecha).localeCompare(a.inicio||a.fecha));LCv=LV}return LC};
 function sesSemana(f){const l=lunes(f),fin=addD(l,7);return lista().filter(s=>s.fecha>=l&&s.fecha<fin&&s.ejercicios?.some(e=>e.series?.some(cuenta)))}
 function previo(nombre,antesDe,excl){for(const s of lista()){if(s.id===excl||(s.inicio||s.fecha)>=antesDe)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)return{s,e}}return null}
 function historialEj(nombre,excl,n=5){const out=[];for(const s of lista()){if(s.id===excl)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)out.push({s,e});if(out.length>=n)break}return out}
