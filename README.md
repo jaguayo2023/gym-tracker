@@ -19,6 +19,8 @@ Este repositorio es el respaldo del código y el historial de cambios. La app vi
 ## Archivos
 
 - `index.html`: la app completa (HTML, CSS y JavaScript en un archivo).
+- `tests/`: tests sin dependencias (Node 22 y Python 3). Correr con `sh tests/correr.sh`.
+- `INFORME.md`: auditoría del 12-12-2026 con fallas, arreglos y mejoras propuestas.
 - `scripts/importar_hevy.py`: convierte el CSV exportado de Hevy en un JSON por sesión, con los nombres de ejercicio de la rutina. Corrige los press con mancuerna que Hevy anotaba como el total de las dos.
 
 ## Cómo cambiar algo
