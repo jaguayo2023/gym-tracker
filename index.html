@@ -182,17 +182,19 @@ function historialEj(nombre,excl,n=5){const out=[];for(const s of lista()){if(s.
 const txtSeries=e=>e.series.filter(cuenta).map(s=>kgS(s.kg)+'×'+s.reps+(s.rir!=null?' @'+s.rir:'')).join(', ');
 
 // ---------- guardado ----------
-let saving=false,again=false,tmr=null;
+let saving=false,pend=null,tmr=null;
 function status(t){$('st').textContent=t}
 function queue(ms=600){try{localStorage.setItem('entreno-borrador',JSON.stringify(C))}catch(e){}clearTimeout(tmr);tmr=setTimeout(flush,ms)}
-async function flush(){
- if(!C||!db){if(!db)status('Sin conexión: guardado solo en este equipo');return}
- if(saving){again=true;return}
+// Guarda la sesión indicada (por defecto la abierta). Si ya hay un guardado en curso,
+// deja pendiente esa misma sesión: así no se pierde el último cambio aunque se cierre el editor.
+async function flush(doc=C){
+ if(!doc||!db){if(!db)status('Sin conexión: guardado solo en este equipo');return}
+ if(saving){pend=doc;return}
  saving=true;status('Guardando…');
- const {id,...data}=C;data.actualizado=ahora();
- try{await db.doc('sesiones/'+id).set(JSON.parse(JSON.stringify(data)));SES.set(id,data);status('Guardado')}
+ const {id,...data}=JSON.parse(JSON.stringify(doc));data.actualizado=ahora();
+ try{await db.doc('sesiones/'+id).set(data);SES.set(id,data);status('Guardado')}
  catch(e){status(e.code==='quota_exceeded'?'Base de datos llena: no se guardó':'No se pudo guardar ('+(e.code||'error')+'). Reintento al próximo cambio')}
- saving=false;if(again){again=false;flush()}
+ saving=false;if(pend){const d=pend;pend=null;flush(d)}
 }
 
 // ---------- retroalimentación local ----------
