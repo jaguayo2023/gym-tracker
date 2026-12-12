@@ -457,8 +457,8 @@ function renderProgreso(){
  const noms=nombresEj().filter(n=>serieE1(n,'').length>=1);
  if(!selEj||!noms.includes(selEj))selEj=noms.find(n=>fila(n))||noms[0];
  const gyms=[...new Set(lista().map(s=>s.gimnasio).filter(Boolean))];
- let h=`<h2>${n8>=3.5?'Vas en ritmo: '+r1(n8).toString().replace('.',',')+' sesiones por semana':'Constancia: '+r1(n8).toString().replace('.',',')+' sesiones por semana (meta 4)'}</h2>
- <div class="kpis"><div class="kpi"><b>${sesSemana(f).length}/4</b><small>esta semana</small></div><div class="kpi"><b>${r1(n8).toString().replace('.',',')}</b><small>promedio 8 semanas anteriores</small></div><div class="kpi"><b>${tot}</b><small>sesiones en total</small></div></div>
+ let h=`<h2>${n8>=3.5?'Vas en ritmo: '+kgS(n8)+' sesiones por semana':'Constancia: '+kgS(n8)+' sesiones por semana (meta 4)'}</h2>
+ <div class="kpis"><div class="kpi"><b>${sesSemana(f).length}/4</b><small>esta semana</small></div><div class="kpi"><b>${kgS(n8)}</b><small>promedio 8 semanas anteriores</small></div><div class="kpi"><b>${tot}</b><small>sesiones en total</small></div></div>
  <div class="card"><h3>Sesiones por semana</h3><p class="mut">Últimas 12 semanas. La línea es la meta de 4.</p>
  <div class="cols"><div class="goalline" style="bottom:${4/5*100}%"></div>${sems.map(s=>`<div><small>${s.n||''}</small><span class="${s.n>=4?'full':''}" style="height:${Math.min(s.n,5)/5*100}%"></span></div>`).join('')}</div>
  <div class="colx">${sems.map(s=>`<div>${fcorta(s.l).split(' ')[0]}</div>`).join('')}</div></div>
