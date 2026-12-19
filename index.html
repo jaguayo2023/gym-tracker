@@ -104,7 +104,14 @@ svg{display:block;width:100%;height:220px}
 .hist table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
 .hist td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 .timer{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px #0005;z-index:5;width:min(92vw,420px)}
-.timer b{font:700 30px var(--h);flex:1;text-align:center}
+.timer b{font:700 30px var(--h);display:block;line-height:1.1}
+.timer .tm{flex:1;text-align:center;min-width:0}
+.timer small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer.fin{background:var(--acc);color:#fff}
+.timer.fin b{color:#fff!important}
+.dsc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}
+.dsc .chip{min-height:34px;padding:4px 10px}
+.dsc .chip.off{opacity:.6}
 .timer button{background:transparent;border:1.5px solid currentColor;color:inherit;border-radius:10px;min-height:40px;padding:4px 10px}
 .modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
 .modal>div{background:var(--bg);border-radius:16px;padding:18px;max-width:400px;width:100%}
@@ -194,7 +201,7 @@ svg circle{animation:fadein .5s .9s backwards}
  <section id="v-progreso" class="hide"></section>
  <section id="v-historial" class="hide"></section>
 </main>
-<div id="timer" class="timer hide" role="status"><button data-t="-30">−30</button><b id="tt">2:00</b><button data-t="30">+30</button><button data-t="x" aria-label="Cerrar descanso">✕</button><i class="tb" id="tbar"></i></div>
+<div id="timer" class="timer hide" role="status"><button data-t="-15" aria-label="Restar 15 segundos">−15</button><div class="tm"><b id="tt">2:00</b><small id="tn">Descanso</small></div><button data-t="15" aria-label="Sumar 15 segundos">+15</button><button data-t="x">Saltar</button><i class="tb" id="tbar"></i></div>
 <div id="modal" class="modal hide"><div><p id="mq"></p><div class="row"><span class="sp"></span><button class="btn" id="mno">Cancelar</button><button class="btn a" id="myes">Sí</button></div></div></div>
 <script>
 {
@@ -356,7 +363,7 @@ function renderInicio(){
  if(ult)h+=`<p class="mut" style="margin-top:18px">Último entrenamiento: ${fcorta(ult.fecha)} · ${esc(RUT[ult.rutina]?.n||ult.titulo||'')}. ${Math.round((pd(f)-pd(ult.fecha))/864e5)} días atrás.</p>`;
  vh.innerHTML=h;
 }
-function nuevaSesion(rk){OPEN.clear();
+function nuevaSesion(rk){OPEN.clear();DOPEN.clear();
  const f=hoy(),r=RUT[rk];
  // Si ya hay una sesión sin terminar de hoy con la misma rutina, se continúa esa (evita duplicados por doble toque).
  const ab=lista().find(s=>s.estado==='en curso'&&s.fecha===f&&(s.rutina||null)===(rk||null));if(ab){abrir(ab.id);return}
@@ -371,7 +378,7 @@ function nuevoEj(nombre,f){
  const n=e?e[1]:3;
  let kg=e?meta(e,f):null;
  if(kg==null&&p){const ss=p.e.series.filter(efect);kg=ss.length?Math.max(...ss.map(s=>s.kg)):null}
- return{nombre,variante:'',notas:'',bombeo:null,dolor:0,zona:'',series:Array.from({length:n},()=>({kg,reps:null,rir:null,tipo:'normal',ok:false}))};
+ return{nombre,variante:'',notas:'',bombeo:null,dolor:0,zona:'',descanso:descDef(nombre),series:Array.from({length:n},()=>({kg,reps:null,rir:null,tipo:'normal',ok:false}))};
 }
 function renderEditor(){
  if(!C){renderInicio();return}
@@ -404,6 +411,7 @@ function cardEj(i){
  else goal=`Fuera de la rutina · ${esc(grupo(ex.nombre)||'sin grupo')}`;
  let h=`<h3><span style="flex:1">${esc(ex.nombre)}</span><button class="btn s" data-act="quitar" data-i="${i}" aria-label="Quitar ejercicio">✕</button></h3>
  <div class="goal">${goal}${/c\/u/.test(ex.nombre)?' <span class="mut">(peso de cada mancuerna)</span>':''}</div>
+ ${chipDesc(i)}
  ${p?`<div class="prev">Última vez (${fcorta(p.s.fecha)}${p.e.variante?', '+esc(p.e.variante):''}): ${esc(txtSeries(p.e))}</div>`:'<div class="prev">Sin registros previos.</div>'}
  <div class="sets"><div class="set hd"><span>Serie</span><span>kg</span><span>Reps</span><span>RIR</span><span></span></div>`;
  let n=0;
@@ -447,13 +455,16 @@ vh.addEventListener('click',ev=>{
  const ex=C.ejercicios[i];
  if(a==='cerrar'){salir();return}
  if(a==='energia'){C.energia=+b.dataset.v;queue();renderEditor();return}
- if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();setTimeout(()=>popSet(i,j),0);const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;startTimer(s.tipo==='calentamiento'?60:(grupo(ex.nombre)&&['Cuádriceps','Isquios','Glúteos','Pecho','Espalda'].includes(grupo(ex.nombre))?150:105))}queue(0);reCard(i);return}
+ if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();setTimeout(()=>popSet(i,j),0);const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;audioOn();const d=descEj(ex);if(d>0)startTimer(s.tipo==='calentamiento'?Math.min(60,d):d,ex.nombre)}queue(0);reCard(i);return}
+ if(a==='desc'){DOPEN.has(i)?DOPEN.delete(i):DOPEN.add(i);reCard(i);return}
+ if(a==='descv'){const v=+b.dataset.v;ex.descanso=v;guardaDesc(ex.nombre,v);DOPEN.delete(i);queue();reCard(i);return}
+ if(a==='descya'){audioOn();const d=descEj(ex)||120;DOPEN.delete(i);reCard(i);startTimer(d,ex.nombre);return}
  if(a==='tipo'){const t=['normal','calentamiento','fallo','drop'];const s=ex.series[j];s.tipo=t[(t.indexOf(s.tipo)+1)%4];queue();reCard(i);return}
  if(a==='mas'){const l=ex.series[ex.series.length-1];ex.series.push({kg:l?l.kg:null,reps:null,rir:null,tipo:'normal',ok:false});queue();reCard(i);return}
  if(a==='menos'){if(ex.series.length)ex.series.pop();queue();reCard(i);return}
  if(a==='bombeo'){ex.bombeo=ex.bombeo===+b.dataset.v?null:+b.dataset.v;queue();reCard(i);return}
  if(a==='zona'){ex.zona=b.dataset.v;queue();reCard(i);return}
- if(a==='quitar'){const go=()=>{C.ejercicios.splice(i,1);OPEN.clear();queue();renderEditor()};ex.series.some(s=>s.ok)?ask('¿Quitar '+ex.nombre+' y sus series?',go):go();return}
+ if(a==='quitar'){const go=()=>{C.ejercicios.splice(i,1);OPEN.clear();DOPEN.clear();queue();renderEditor()};ex.series.some(s=>s.ok)?ask('¿Quitar '+ex.nombre+' y sus series?',go):go();return}
  if(a==='agregar'){const n=$('nuevoEj').value.trim();if(!n)return;C.ejercicios.push(nuevoEj(n,C.fecha));queue();renderEditor();setTimeout(()=>$('ex'+(C.ejercicios.length-1))?.scrollIntoView({block:'start'}),0);return}
  if(a==='claude'){comentar(i);return}
  if(a==='terminar'){terminar();return}
@@ -466,7 +477,7 @@ vh.addEventListener('input',ev=>{
  if(t.dataset.e){const k=t.dataset.e;if(k==='dolor'){ex.dolor=+t.value;if(!ex.dolor)ex.zona='';reCardSoon(i,400)}else ex[k]=t.value;queue()}
 });
 vh.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.k==='fecha')renderEditor()});
-const OPEN=new Set();
+const OPEN=new Set(),DOPEN=new Set();
 vh.addEventListener('toggle',ev=>{const d=ev.target;if(d.matches&&d.matches('details.sens')){d.open?OPEN.add(+d.dataset.i):OPEN.delete(+d.dataset.i)}},true);
 let rc=null;function reCardSoon(i,ms=900){clearTimeout(rc);rc=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest('#ex'+i)&&a.tagName==='INPUT'&&a.type!=='range')return;reCard(i)},ms)}
 // Salir del editor. Si la sesión quedó vacía (no anotaste nada) se descarta: no queda como "sin terminar".
@@ -520,11 +531,40 @@ function popSet(i,j){const r=$('ex'+i)?.querySelectorAll('.sets>.set')[j+1];if(!
 function confetti(){if(REDUCE)return;const cols=['#ff5a36','#6f86ff','#5fd39a','#ffd24a','#ffffff'];for(let n=0;n<36;n++){const p=document.createElement('i');const s=6+Math.random()*7;p.style.cssText=`position:fixed;left:${30+Math.random()*40}%;top:55%;width:${s}px;height:${s*.5}px;background:${cols[n%5]};z-index:20;pointer-events:none;border-radius:2px`;document.body.appendChild(p);const dx=(Math.random()-.5)*420,dy=-(180+Math.random()*320);p.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*540}deg)`,opacity:1,offset:.55},{transform:`translate(${dx*1.2}px,${dy+520}px) rotate(${Math.random()*900}deg)`,opacity:0}],{duration:1500+Math.random()*900,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}}
 
 // ---------- temporizador de descanso ----------
-let tEnd=0,tInt=null,tTot=1;
-function startTimer(s){tTot=s;tEnd=Date.now()+s*1000;$('timer').classList.remove('hide');clearInterval(tInt);tick();tInt=setInterval(tick,500)}
-function stopTimer(){clearInterval(tInt);$('timer').classList.add('hide')}
-function tick(){const bar=$('tbar');if(bar)bar.style.transform='scaleX('+Math.max(0,Math.min(1,(tEnd-Date.now())/1000/(tTot||1)))+')';const r=Math.round((tEnd-Date.now())/1000);const a=Math.abs(r);$('tt').textContent=(r<0?'+':'')+Math.floor(a/60)+':'+pad(a%60);$('tt').style.color=r<=0?'var(--acc)':'';if(r<-120)stopTimer()}
-$('timer').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x')stopTimer();else tEnd+=(+t)*1000,tick()});
+// Como en Hevy: cada ejercicio tiene su descanso (se recuerda para la próxima vez),
+// parte solo al marcar una serie y avisa con sonido y vibración al terminar.
+const DESC_OPC=[0,30,45,60,90,120,150,180,240,300];
+const fmtT=s=>Math.floor(s/60)+':'+pad(s%60);
+function descMapa(){try{return JSON.parse(localStorage.getItem('entreno-descansos')||'{}')||{}}catch(e){return{}}}
+function descDef(nombre){const m=descMapa();if(typeof m[nombre]==='number')return m[nombre];const g=grupo(nombre);return g&&['Cuádriceps','Isquios','Glúteos','Pecho','Espalda'].includes(g)?150:105}
+function descEj(ex){return typeof ex.descanso==='number'?ex.descanso:descDef(ex.nombre)}
+function guardaDesc(nombre,v){const m=descMapa();m[nombre]=v;try{localStorage.setItem('entreno-descansos',JSON.stringify(m))}catch(e){}}
+function chipDesc(i){
+ const ex=C.ejercicios[i],d=descEj(ex);
+ let h=`<div class="dsc"><button class="chip${d?'':' off'}" data-act="desc" data-i="${i}" aria-expanded="${DOPEN.has(i)}">⏱ Descanso: ${d?fmtT(d):'apagado'}</button></div>`;
+ if(DOPEN.has(i))h+=`<div class="dsc">${DESC_OPC.map(v=>`<button class="chip${v===d?' on':''}" data-act="descv" data-i="${i}" data-v="${v}">${v?fmtT(v):'Apagado'}</button>`).join('')}<button class="chip r on" data-act="descya" data-i="${i}">▶ Iniciar ahora</button></div>`;
+ return h;
+}
+let tEnd=0,tInt=null,tTot=1,tNom='',tAviso=false,AC=null;
+function audioOn(){try{const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;if(!AC)AC=new A();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function pitido(){if(!AC)return;try{const t0=AC.currentTime;[0,.25,.5].forEach((dt,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=k===2?1320:880;g.gain.setValueAtTime(0.0001,t0+dt);g.gain.exponentialRampToValueAtTime(0.4,t0+dt+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+0.2);o.connect(g).connect(AC.destination);o.start(t0+dt);o.stop(t0+dt+0.22)})}catch(e){}}
+function aviso(){pitido();if(navigator.vibrate)try{navigator.vibrate([200,100,200,100,400])}catch(e){}$('timer').classList.add('fin');status('Descanso terminado'+(tNom?': '+tNom:''))}
+function guardaTimer(){try{tEnd?localStorage.setItem('entreno-timer',JSON.stringify({end:tEnd,tot:tTot,n:tNom})):localStorage.removeItem('entreno-timer')}catch(e){}}
+function startTimer(s,nombre){tTot=s;tEnd=Date.now()+s*1000;tNom=nombre||tNom||'';tAviso=false;$('timer').classList.remove('hide','fin');$('tn').textContent=tNom?'Descanso · '+tNom:'Descanso';clearInterval(tInt);tick();tInt=setInterval(tick,250);guardaTimer()}
+function stopTimer(){clearInterval(tInt);tEnd=0;$('timer').classList.add('hide');$('timer').classList.remove('fin');guardaTimer()}
+function tick(){
+ if(!tEnd)return;
+ const bar=$('tbar');if(bar)bar.style.transform='scaleX('+Math.max(0,Math.min(1,(tEnd-Date.now())/1000/(tTot||1)))+')';
+ const r=Math.ceil((tEnd-Date.now())/1000);const a=Math.abs(r);
+ $('tt').textContent=(r<0?'+':'')+fmtT(a);
+ if(r<=0&&!tAviso){tAviso=true;if(r>-5)aviso();else $('timer').classList.add('fin')}
+ if(r<-120)stopTimer();
+}
+$('timer').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;if(t==='x'){stopTimer();return}if(+t>0&&tEnd<Date.now())tEnd=Date.now();tEnd+=(+t)*1000;if(tEnd<=Date.now()){stopTimer();return}tTot=Math.max(tTot,(tEnd-Date.now())/1000);if((tEnd-Date.now())>0){tAviso=false;$('timer').classList.remove('fin')}tick();guardaTimer()});
+// si la página se recargó a mitad de un descanso, sigue donde iba
+(()=>{try{const g=JSON.parse(localStorage.getItem('entreno-timer')||'null');if(g&&g.end>Date.now()-120000){tTot=g.tot||1;tEnd=g.end;tNom=g.n||'';tAviso=g.end<=Date.now();$('timer').classList.remove('hide');if(tAviso)$('timer').classList.add('fin');$('tn').textContent=tNom?'Descanso · '+tNom:'Descanso';tInt=setInterval(tick,250);tick()}}catch(e){}})();
+// al volver a la app (pantalla bloqueada), actualiza de inmediato y avisa si ya terminó
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
 // ---------- diálogo ----------
 let onYes=null;
@@ -677,7 +717,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
