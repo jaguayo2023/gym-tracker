@@ -31,7 +31,7 @@ function cargarApp(opciones = {}) {
   const ctx = {
     console, Date, Math, JSON, Map, Set, Promise, Number, String, Array, Object, RegExp, Error,
     setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout, setInterval: () => 0, clearInterval() {},
-    document: { getElementById: id => { if (!els.has(id)) els.set(id, elemento()); return els.get(id); }, activeElement: null, body: elemento(), createElement: () => elemento() },
+    document: { addEventListener() {}, hidden: false, getElementById: id => { if (!els.has(id)) els.set(id, elemento()); return els.get(id); }, activeElement: null, body: elemento(), createElement: () => elemento() },
     matchMedia: () => ({ matches: true }), // "reducir movimiento": sin animaciones en los tests
     navigator: {}, requestAnimationFrame: f => setTimeout(f, 0),
     location: { hash: '' },
