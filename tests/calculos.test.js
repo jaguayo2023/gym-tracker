@@ -46,7 +46,7 @@ test('grupo muscular de los ejercicios de la rutina', () => {
   const { grupo, RUT } = cargarApp();
   const esperado = {
     'Press de piernas': 'Cuádriceps', 'Extensión de pierna': 'Cuádriceps', 'Curl de piernas acostado': 'Isquios',
-    'Empuje de cadera (máquina)': 'Glúteos', 'Elevación de gemelos sentado': 'Gemelos', 'Vuelos posteriores (polea)': 'Hombro posterior',
+    'Empuje de cadera (máquina)': 'Glúteos', 'Elevación de gemelos sentado': 'Gemelos', 'Curl de piernas sentado': 'Isquios', 'Elevación de gemelos de pie': 'Gemelos', 'Vuelos posteriores (polea)': 'Hombro posterior',
     'Press inclinado en Smith': 'Pecho', 'Mariposa (pec deck)': 'Pecho', 'Jalón al pecho agarre cerrado': 'Espalda',
     'Remo con apoyo de pecho (mancuernas, c/u)': 'Espalda', 'Elevación lateral en polea': 'Hombro lateral',
     'Extensión de tríceps sobre la cabeza (polea)': 'Tríceps', 'Curl predicador (barra)': 'Bíceps', 'Sentadilla en máquina': 'Cuádriceps',
