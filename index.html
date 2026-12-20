@@ -211,9 +211,12 @@ const RUT={
  piernaA:{n:'Pierna A',dia:1,ej:[['Press de piernas',3,10,15,110,10,2],['Extensión de pierna',3,10,15,50,5,2],['Curl de piernas acostado',3,10,15,45,2.5,2],['Empuje de cadera (máquina)',3,10,15,20,5,2],['Elevación de gemelos sentado',3,10,15,40,5,2],['Vuelos posteriores (polea)',3,8,12,7,1,4]]},
  torsoB:{n:'Torso B',dia:2,ej:[['Press inclinado en Smith',3,8,12,65,2.5,3],['Mariposa (pec deck)',3,8,12,70,2.5,3],['Jalón al pecho agarre cerrado',3,8,12,66,2.5,3],['Remo con apoyo de pecho (mancuernas, c/u)',3,8,12,27,2,3],['Elevación lateral en polea',3,8,12,10,1,4],['Extensión de tríceps sobre la cabeza (polea)',3,8,12,17.5,2.5,4],['Curl predicador (barra)',3,8,12,27.5,2.5,4]]},
  piernaB:{n:'Pierna B',dia:4,ej:[['Sentadilla en máquina',3,10,15,100,5,2],['Curl de piernas acostado',3,10,15,45,2.5,2],['Extensión de pierna',3,10,15,50,5,2],['Abducción de cadera (máquina)',2,10,15,110,5,2],['Elevación lateral con mancuerna (c/u)',3,8,12,10,2,4],['Vuelos posteriores (máquina)',3,8,12,50,2.5,4]]},
- torsoA:{n:'Torso A',dia:5,ej:[['Press inclinado con mancuernas (c/u)',3,8,12,28,2,3],['Press de pecho (máquina)',3,8,12,60,2.5,3],['Jalón al pecho (polea)',3,8,12,75,2.5,3],['Remo sentado (máquina)',3,8,12,70,2.5,3],['Elevación lateral con mancuerna (c/u)',3,8,12,10,2,4],['Extensión de tríceps a un brazo (polea)',3,8,12,17.5,2.5,4],['Curl martillo en polea',3,8,12,22.5,2.5,4]]}
+ torsoA:{n:'Torso A',dia:5,ej:[['Press inclinado con mancuernas (c/u)',3,8,12,28,2,3],['Press de pecho (máquina)',3,8,12,60,2.5,3],['Jalón al pecho (polea)',3,8,12,75,2.5,3],['Remo sentado (máquina)',3,8,12,70,2.5,3],['Elevación lateral con mancuerna (c/u)',3,8,12,10,2,4],['Extensión de tríceps a un brazo (polea)',3,8,12,17.5,2.5,4],['Curl martillo en polea',3,8,12,22.5,2.5,4]]},
+ // Día extra opcional (dom): no cuenta para la sugerencia de los 4 días.
+ brazos:{n:'Brazos',dia:0,extra:true,ej:[['Curl predicador (barra)',3,8,12,27.5,2.5,4],['Extensión de tríceps sobre la cabeza (polea)',3,8,12,17.5,2.5,4],['Curl martillo en polea',3,8,12,22.5,2.5,4],['Extensión de tríceps a un brazo (polea)',3,8,12,17.5,2.5,4],['Vuelos posteriores (polea)',3,8,12,7,1,4]]}
 };
 const ORD=['piernaA','torsoB','piernaB','torsoA'];
+const EXTRA=['brazos'];
 const SEM1='2026-12-14', PROG='2026-12-28';
 const GYMS=['Smartfit Centro','Prieto Norte','Barrio Inglés'];
 const ZONAS=['Espalda baja','Hombro','Codo','Muñeca','Rodilla','Cadera','Cuello','Otra'];
@@ -357,7 +360,7 @@ function renderInicio(){
  if(abierta)h+=`<div class="banner"><b>Tienes una sesión sin terminar</b> (${esc(RUT[abierta.rutina]?.n||abierta.titulo||'Libre')}, ${fcorta(abierta.fecha)}).<div class="row" style="margin-top:8px"><button class="btn p s" data-act="abrir" data-id="${esc(abierta.id)}">Continuar</button></div></div>`;
  h+=`<h2>${pd(f).getDay()===6&&f<SEM1?'Hoy arrancas: Torso A':'¿Qué toca hoy?'}</h2>`;
  h+=`<p class="mut">${reentrada(f)?'Reentrada (hasta el 25 dic): 3×10 dejando 2–3 en reserva, ~90% de tus cargas de noviembre.':'Semana '+sem+' · doble progresión: trabaja en el rango con RIR 1–2.'}</p><div class="days">`;
- for(const k of ORD){const r=RUT[k];h+=`<button class="day${k===sug?' sug':''}${hechas.has(k)?' done':''}" data-act="nueva" data-r="${k}">${k===sug?'<span class="tag">Sugerida</span>':''}<b>${r.n}</b><small>${DIAS[r.dia]} · ${r.ej.length} ejercicios${hechas.has(k)?' · hecha esta semana':''}</small><small>${esc(r.ej.slice(0,3).map(e=>e[0].replace(/ \(.*\)/,'')).join(', '))}…</small></button>`}
+ for(const k of [...ORD,...EXTRA]){const r=RUT[k];h+=`<button class="day${k===sug?' sug':''}${hechas.has(k)?' done':''}" data-act="nueva" data-r="${k}">${k===sug?'<span class="tag">Sugerida</span>':''}<b>${r.n}</b><small>${r.extra?'Opcional':DIAS[r.dia]} · ${r.ej.length} ejercicios${hechas.has(k)?' · hecha esta semana':''}</small><small>${esc(r.ej.slice(0,3).map(e=>e[0].replace(/ \(.*\)/,'')).join(', '))}…</small></button>`}
  h+=`</div><div class="row" style="margin-top:12px"><button class="btn" data-act="nueva" data-r="">Sesión libre</button><span class="sp"></span></div>`;
  const ult=lista().find(s=>s.estado!=='en curso');
  if(ult)h+=`<p class="mut" style="margin-top:18px">Último entrenamiento: ${fcorta(ult.fecha)} · ${esc(RUT[ult.rutina]?.n||ult.titulo||'')}. ${Math.round((pd(f)-pd(ult.fecha))/864e5)} días atrás.</p>`;
