@@ -117,6 +117,27 @@ svg{display:block;width:100%;height:220px}
 .modal>div{background:var(--bg);border-radius:16px;padding:18px;max-width:400px;width:100%}
 .hide{display:none!important}
 @media (prefers-reduced-motion:no-preference){.day,.btn,.chip{transition:background .15s,border-color .15s}}
+.warm{background:light-dark(#fff3b8,#3a3210);border:2px solid #f5c400;color:var(--ink)}
+.warm>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px}
+.warm>summary::-webkit-details-marker{display:none}
+.warm>summary b{font:800 22px/1.1 var(--h);display:block;color:light-dark(#5c4600,#ffd84d)}
+.warm>summary small{font-size:13px;color:light-dark(#6b5a1c,#e6d38a)}
+.wbar{flex:1;height:8px;border-radius:9px;background:light-dark(#f5e08a,#5a4c16);overflow:hidden}
+.wbar i{display:block;height:100%;background:#f5c400;border-radius:9px;transition:width .4s}
+.wl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.wchk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:flex-start;width:100%;padding:8px 6px;border-radius:12px;min-height:44px}
+.wchk:focus-visible{outline:3px solid var(--acc)}
+.wchk b{font-weight:600;font-size:15px;display:block}
+.wchk small{display:block;font-size:13px;color:light-dark(#6b5a1c,#d9c98a)}
+.wchk .box{flex:none;width:24px;height:24px;border-radius:8px;border:2.5px solid #d9a900;margin-top:1px;display:grid;place-items:center}
+.wchk.on .box{background:#f5c400;border-color:#f5c400}
+.wchk.on .box::after{content:"";width:6px;height:11px;border:solid #3a2d00;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.wchk.on b{text-decoration:line-through;opacity:.6}
+.wap{margin-top:10px;padding-top:10px;border-top:1.5px dashed light-dark(#e0c34d,#6b5a1c);display:grid;gap:8px}
+.wap small{font-size:13px;color:light-dark(#6b5a1c,#d9c98a)}
+.pill{background:light-dark(#fff,#2a240a);border:1.5px solid #f5c400;border-radius:99px;padding:4px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+.btn.y{background:#f5c400;color:#2a2000;width:max-content}
+.num.c{color:light-dark(#8a6a00,#ffd84d)}
 /* ---- estética ---- */
 :root{--sh:light-dark(0 1px 2px #11142026,0 1px 2px #0009);--sh2:light-dark(0 12px 28px -14px #2340d866,0 12px 28px -14px #000);--ease:cubic-bezier(.2,.8,.2,1)}
 header{position:relative;overflow:hidden;background:radial-gradient(90% 160% at 90% -30%,#5d77ff 0,transparent 60%),linear-gradient(135deg,#1a30b8,#2340d8 65%)}
@@ -383,6 +404,48 @@ function nuevoEj(nombre,f){
  if(kg==null&&p){const ss=p.e.series.filter(efect);kg=ss.length?Math.max(...ss.map(s=>s.kg)):null}
  return{nombre,variante:'',notas:'',bombeo:null,dolor:0,zona:'',descanso:descDef(nombre),series:Array.from({length:n},()=>({kg,reps:null,rir:null,tipo:'normal',ok:false}))};
 }
+// ---------- calentamiento ----------
+// Sugerencias según los músculos de la sesión. Nada carga la espalda baja (historial lumbar).
+const CAL_GEN={k:'cardio',t:'5 min de bici o elíptica suave',d:'Sube la temperatura sin cansarte: deberías poder conversar.'};
+const CAL={
+ 'Pecho':[{k:'rotext',t:'Rotación externa en polea · 2×15 liviano',d:'Prepara el manguito rotador para los press. Codo pegado al cuerpo.'},{k:'flex',t:'Flexiones inclinadas o press con mancuernas livianas · 1×15',d:'Mismo agarre y ángulo que tu primer press.'}],
+ 'Espalda':[{k:'brect',t:'Jalón con brazos rectos en polea, liviano · 2×15',d:'Activa dorsales antes de los jalones y remos.'},{k:'escap',t:'Jalón al pecho con el agarre del día, muy liviano · 1×12',d:'Baja primero las escápulas y después tira.'}],
+ 'Hombro lateral':[{k:'latp',t:'Elevaciones laterales en polea con bajo peso · 2×15',d:'Lento y sin balanceo; es para sentir el deltoides, no para cansarlo.'}],
+ 'Hombro frontal':[{k:'disloc',t:'Movilidad de hombros con banda o bastón · 10 pasadas',d:'Agarre ancho, de adelante hacia atrás sin forzar.'}],
+ 'Hombro posterior':[{k:'face',t:'Face pull con cuerda, liviano · 2×15',d:'Codos altos, separa la cuerda al final.'}],
+ 'Bíceps':[{k:'curlp',t:'Curl en polea muy liviano · 1×20',d:'Calienta codos antes de cargar brazos.'}],
+ 'Tríceps':[{k:'tric',t:'Extensión de tríceps en polea muy liviana · 1×20',d:'Codos quietos; si el codo molesta, haz otra serie más.'}],
+ 'Cuádriceps':[{k:'goblet',t:'Sentadilla al peso corporal o goblet liviana · 2×10',d:'Baja controlado; abre caderas y rodillas.'},{k:'extl',t:'Extensión de pierna liviana · 1×15',d:'Lubrica la rodilla antes de la prensa o sentadilla.'}],
+ 'Isquios':[{k:'curll',t:'Curl de piernas liviano · 1×15',d:'Isquios fríos se tiran fácil: no te lo saltes.'}],
+ 'Glúteos':[{k:'puente',t:'Puente de glúteos en el piso · 2×12',d:'Aprieta arriba 2 s; activa glúteo sin cargar la espalda.'},{k:'cadera',t:'Movilidad de cadera 90/90 · 30 s por lado',d:''}],
+ 'Gemelos':[{k:'talon',t:'Elevación de talones al peso corporal · 1×20',d:''}],
+};
+const CAL_LUMBAR={k:'birddog',t:'Bird-dog · 2×8 por lado',d:'Activa el core sin cargar la espalda baja (tuviste un tirón lumbar).'};
+function calentamiento(s){
+ const gs=[];for(const e of s.ejercicios||[]){const g=grupo(e.nombre);if(g&&CAL[g]&&!gs.includes(g))gs.push(g)}
+ const out=[CAL_GEN],vistos=new Set(['cardio']);
+ if(gs.some(g=>['Cuádriceps','Isquios','Glúteos'].includes(g))){out.push(CAL_LUMBAR);vistos.add(CAL_LUMBAR.k)}
+ // primero lo de los primeros ejercicios del día; máximo 6 en total
+ for(let r=0;r<2;r++)for(const g of gs){const it=CAL[g][r];if(it&&!vistos.has(it.k)&&out.length<6){out.push(it);vistos.add(it.k)}}
+ return out;
+}
+// Series de aproximación para el primer ejercicio con peso: 50% x10, 70% x5, 85% x3 del peso de trabajo.
+function aproximacion(ex){
+ if(!ex)return[];const kg=(ex.series||[]).find(x=>x.tipo!=='calentamiento'&&x.kg>0)?.kg;if(!kg)return[];
+ const inc=/c\/u|mancuerna/i.test(ex.nombre)?1:subeDe(ex.nombre)>=5?5:2.5;
+ const r=p=>Math.max(inc,Math.round(kg*p/inc)*inc);
+ return[{kg:r(.5),reps:10},{kg:r(.7),reps:5},{kg:r(.85),reps:3}].filter((x,i,a)=>x.kg<kg&&(!i||x.kg>a[i-1].kg));
+}
+function cardCal(){
+ const lst=calentamiento(C),hechos=new Set(C.calentamiento||[]),n=lst.filter(x=>hechos.has(x.k)).length;
+ const ex0=C.ejercicios.find(e=>(e.series||[]).some(x=>x.tipo!=='calentamiento'&&x.kg>0)),ap=aproximacion(ex0);
+ const yaAp=ex0&&ex0.series.some(x=>x.tipo==='calentamiento');
+ const abierto=n<lst.length&&!C.ejercicios.some(e=>e.series.some(x=>x.ok&&x.tipo!=='calentamiento'));
+ return`<details class="card warm" id="warm"${abierto?' open':''}><summary><span><b>Calentamiento</b><small>${n} de ${lst.length} · 8–10 min</small></span><span class="wbar"><i style="width:${lst.length?n/lst.length*100:0}%"></i></span></summary>
+ <ul class="wl">${lst.map(x=>`<li><button class="wchk${hechos.has(x.k)?' on':''}" data-act="cal" data-v="${x.k}" aria-pressed="${hechos.has(x.k)}"><span class="box" aria-hidden="true"></span><span><b>${esc(x.t)}</b>${x.d?`<small>${esc(x.d)}</small>`:''}</span></button></li>`).join('')}</ul>
+ ${ap.length?`<div class="wap"><b>Aproximación para ${esc(ex0.nombre)}</b><div class="row">${ap.map(x=>`<span class="pill">${kgS(x.kg)} kg × ${x.reps}</span>`).join('')}</div>${yaAp?'<small>Ya están agregadas como series de calentamiento.</small>':`<button class="btn s y" data-act="aprox">Agregarlas al ejercicio</button>`}<small>No cuentan para el volumen. Descansa ~1 min entre ellas.</small></div>`:''}
+ </details>`;
+}
 function renderEditor(){
  if(!C){renderInicio();return}
  const f=C.fecha,ws=sesSemana(f).filter(s=>s.id!==C.id).length;
@@ -395,7 +458,7 @@ function renderEditor(){
  <div style="margin-top:10px"><div class="mut">Energía al llegar</div><div class="chips">${[1,2,3,4,5].map(n=>`<button class="chip${C.energia===n?' on':''}" data-act="energia" data-v="${n}">${['','Muerto','Bajo','Normal','Bien','A tope'][n]}</button>`).join('')}</div></div>
  <div class="grid2" style="margin-top:10px"><label class="f">Horas de sueño<input type="number" inputmode="decimal" step="0.5" min="0" max="14" data-k="sueno" value="${C.sueno??''}"></label><span></span></div>
  ${C.energia&&C.energia<=2?'<div class="banner">Energía baja: hoy no busques récords. Mantén los pesos y haz las series; venir ya cuenta.</div>':''}
- </div><div id="exs">`;
+ </div>${cardCal()}<div id="exs">`;
  C.ejercicios.forEach((ex,i)=>{h+=`<div class="card ex" id="ex${i}">${cardEj(i)}</div>`});
  h+=`</div><div class="card"><h3>Agregar ejercicio</h3><div class="row" style="margin-top:8px"><input list="ejs" id="nuevoEj" placeholder="Nombre del ejercicio" style="flex:1 1 200px"><button class="btn p" data-act="agregar">Agregar</button></div></div>
  <div class="card"><h3>Cierre</h3><label class="f" style="margin-top:8px">Cómo te fue en general<textarea data-k="notas" placeholder="Ej: dormí poco, gimnasio lleno, me sentí fuerte en pecho">${esc(C.notas)}</textarea></label>
@@ -457,6 +520,8 @@ vh.addEventListener('click',ev=>{
  if(!C)return;
  const ex=C.ejercicios[i];
  if(a==='cerrar'){salir();return}
+ if(a==='cal'){const k=b.dataset.v,l=new Set(C.calentamiento||[]);l.has(k)?l.delete(k):l.add(k);C.calentamiento=[...l];if(l.has(k)&&navigator.vibrate)try{navigator.vibrate(15)}catch(e){}queue();const w=$('warm');if(w)w.outerHTML=cardCal();return}
+ if(a==='aprox'){const ex0=C.ejercicios.find(e=>(e.series||[]).some(x=>x.tipo!=='calentamiento'&&x.kg>0));if(!ex0)return;ex0.series.unshift(...aproximacion(ex0).map(x=>({kg:x.kg,reps:null,rir:null,tipo:'calentamiento',ok:false})));queue();renderEditor();return}
  if(a==='energia'){C.energia=+b.dataset.v;queue();renderEditor();return}
  if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();setTimeout(()=>popSet(i,j),0);const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;audioOn();const d=descEj(ex);if(d>0)startTimer(s.tipo==='calentamiento'?Math.min(60,d):d,ex.nombre)}queue(0);reCard(i);return}
  if(a==='desc'){DOPEN.has(i)?DOPEN.delete(i):DOPEN.add(i);reCard(i);return}
@@ -720,7 +785,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
