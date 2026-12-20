@@ -194,3 +194,15 @@ test('lista() se actualiza al agregar o borrar sesiones', () => {
   a.SES.delete('b');
   assert.deepEqual(plano(a.lista().map(s => s.id)), ['a']);
 });
+
+test('récord: supera el mejor 1RM estimado previo del ejercicio', () => {
+  const a = cargarApp();
+  a.SES.set(...sesion('v', '2026-12-01', [{ nombre: 'Press de pecho (máquina)', series: [S(60, 10), S(60, 8)] }]));
+  const ex = { nombre: 'Press de pecho (máquina)', series: [S(60, 10), S(62.5, 10), S(62.5, 9)] };
+  assert.equal(a.esRecord(ex, 0, 'hoy'), false, 'igualar no es récord');
+  assert.equal(a.esRecord(ex, 1, 'hoy'), true);
+  ex.series[1].pr = true;
+  assert.equal(a.esRecord(ex, 2, 'hoy'), false, 'peor que la serie récord de hoy');
+  assert.equal(a.esRecord({ nombre: 'Nuevo', series: [S(20, 10)] }, 0, 'hoy'), false, 'sin historial no hay récord');
+  assert.equal(a.esRecord({ nombre: 'Press de pecho (máquina)', series: [S(80, 10, { tipo: 'calentamiento' })] }, 0, 'hoy'), false);
+});

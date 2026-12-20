@@ -404,6 +404,14 @@ function nuevoEj(nombre,f){
  if(kg==null&&p){const ss=p.e.series.filter(efect);kg=ss.length?Math.max(...ss.map(s=>s.kg)):null}
  return{nombre,variante:'',notas:'',bombeo:null,dolor:0,zona:'',descanso:descDef(nombre),series:Array.from({length:n},()=>({kg,reps:null,rir:null,tipo:'normal',ok:false}))};
 }
+// ---------- récords ----------
+// Mejor 1RM estimado del ejercicio antes de esta serie (otras sesiones + series anteriores de hoy).
+function mejorPrevio(nombre,sid,hoyEx,j){
+ let m=0;for(const s of lista()){if(s.id===sid)continue;for(const e of s.ejercicios||[])if(e.nombre===nombre)for(const x of e.series||[])if(efect(x)&&x.reps<=15)m=Math.max(m,e1(x.kg,x.reps))}
+ if(hoyEx)hoyEx.series.forEach((x,k)=>{if(k!==j&&x.ok&&efect(x)&&x.reps<=15&&(k<j||x.pr))m=Math.max(m,e1(x.kg,x.reps))});
+ return m;
+}
+function esRecord(ex,j,sid){const x=ex.series[j];if(!x||!efect(x)||x.reps>15||x.kg<=0)return false;const m=mejorPrevio(ex.nombre,sid,ex,j);return m>0&&e1(x.kg,x.reps)>m+0.01}
 // ---------- calentamiento ----------
 // Sugerencias según los músculos de la sesión. Nada carga la espalda baja (historial lumbar).
 const CAL_GEN={k:'cardio',t:'5 min de bici o elíptica suave',d:'Sube la temperatura sin cansarte: deberías poder conversar.'};
@@ -490,7 +498,7 @@ function cardEj(i){
   <input type="number" inputmode="numeric" data-i="${i}" data-j="${j}" data-s="reps" value="${s.reps??''}" placeholder="${e?(reentrada(f)?10:e[2]+'-'+e[3]):''}" aria-label="Repeticiones">
   <select data-i="${i}" data-j="${j}" data-s="rir" aria-label="Repeticiones en reserva"><option value="">–</option>${[0,1,2,3,4,5].map(r=>`<option value="${r}"${s.rir===r?' selected':''}>${r===5?'5+':r}</option>`).join('')}</select>
   <button class="ok" data-act="ok" data-i="${i}" data-j="${j}" aria-label="${s.ok?'Desmarcar serie':'Confirmar serie'}">✓</button>
-  ${fb?`<div class="fb ${fb[0]}">${esc(fb[1])}</div>`:''}</div>`;
+  ${s.ok&&s.pr?`<div class="fb prb"><span class="tag">Récord</span> Nuevo mejor 1RM estimado: ${kgS(Math.round(e1(s.kg,s.reps)))} kg</div>`:''}${fb?`<div class="fb ${fb[0]}">${esc(fb[1])}</div>`:''}</div>`;
  });
  h+=`</div><div class="row" style="margin-top:8px"><button class="btn s" data-act="mas" data-i="${i}">+ Serie</button><button class="btn s" data-act="menos" data-i="${i}">− Serie</button><span class="mut" style="font-size:12px">Toca el número para marcar calentamiento, fallo o drop.</span></div>`;
  const v=fbEjercicio(ex,f,C.id);
@@ -523,7 +531,7 @@ vh.addEventListener('click',ev=>{
  if(a==='cal'){const k=b.dataset.v,l=new Set(C.calentamiento||[]);l.has(k)?l.delete(k):l.add(k);C.calentamiento=[...l];if(l.has(k)&&navigator.vibrate)try{navigator.vibrate(15)}catch(e){}queue();const w=$('warm');if(w)w.outerHTML=cardCal();return}
  if(a==='aprox'){const ex0=C.ejercicios.find(e=>(e.series||[]).some(x=>x.tipo!=='calentamiento'&&x.kg>0));if(!ex0)return;ex0.series.unshift(...aproximacion(ex0).map(x=>({kg:x.kg,reps:null,rir:null,tipo:'calentamiento',ok:false})));queue();renderEditor();return}
  if(a==='energia'){C.energia=+b.dataset.v;queue();renderEditor();return}
- if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();setTimeout(()=>popSet(i,j),0);const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;audioOn();const d=descEj(ex);if(d>0)startTimer(s.tipo==='calentamiento'?Math.min(60,d):d,ex.nombre)}queue(0);reCard(i);return}
+ if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(!s.ok)delete s.pr;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();setTimeout(()=>popSet(i,j),0);if(esRecord(ex,j,C.id)){s.pr=true;setTimeout(confetti,150);if(navigator.vibrate)try{navigator.vibrate([30,40,30,40,80])}catch(e){}status('¡Récord en '+ex.nombre+'! 1RM estimado '+kgS(Math.round(e1(s.kg,s.reps)))+' kg')}else delete s.pr;const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;audioOn();const d=descEj(ex);if(d>0)startTimer(s.tipo==='calentamiento'?Math.min(60,d):d,ex.nombre)}queue(0);reCard(i);return}
  if(a==='desc'){DOPEN.has(i)?DOPEN.delete(i):DOPEN.add(i);reCard(i);return}
  if(a==='descv'){const v=+b.dataset.v;ex.descanso=v;guardaDesc(ex.nombre,v);DOPEN.delete(i);queue();reCard(i);return}
  if(a==='bg'){BG=!BG;try{localStorage.setItem('entreno-bg',BG?'1':'0')}catch(e){}if(!BG)bgStop();else{audioOn();if(tEnd>Date.now())bgStart(Math.round((tEnd-Date.now())/1000))}reCard(i);return}
@@ -816,7 +824,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({esRecord,mejorPrevio,wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
