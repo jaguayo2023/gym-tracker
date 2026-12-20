@@ -116,6 +116,8 @@ svg{display:block;width:100%;height:220px}
 .modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
 .modal>div{background:var(--bg);border-radius:16px;padding:18px;max-width:400px;width:100%}
 .hide{display:none!important}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.imp{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.imp>div{flex:1 1 220px}.imp b{display:block}.imp small{display:block;color:var(--mut);font-size:13px}.imp label{cursor:pointer}
 @media (prefers-reduced-motion:no-preference){.day,.btn,.chip{transition:background .15s,border-color .15s}}
 .warm{background:light-dark(#fff3b8,#3a3210);border:2px solid #f5c400;color:var(--ink)}
 .warm>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px}
@@ -757,11 +759,66 @@ Escribe un análisis de 6 a 10 líneas, empezando por la conclusión. Cubre cons
  catch(e){sp.textContent='No pude consultar a Claude ahora. Intenta más tarde.'}
 }
 
+// ---------- importar desde Hevy (CSV) ----------
+// Misma lógica que scripts/importar_hevy.py. Solo agrega sesiones que no estén ya (por id).
+const HEVY_MAP={"Mariposa (Pec Deck)":"Mariposa (pec deck)","Press de Banca Inclinado (Mancuerna)":"Press inclinado con mancuernas (c/u)","Press de Pecho (Máquina)":"Press de pecho (máquina)","Jalón al Pecho (Cable)":"Jalón al pecho (polea)","Remo Sentado (Máquina)":"Remo sentado (máquina)","Elevación Lateral (Mancuerna)":"Elevación lateral con mancuerna (c/u)","Elevación Lateral (Cable)":"Elevación lateral en polea","Extensión de Tríceps a un Brazo (Cable)":"Extensión de tríceps a un brazo (polea)","Extensión de tríceps por encima de la cabeza (cable)":"Extensión de tríceps sobre la cabeza (polea)","Curl Martillo (Cable)":"Curl martillo en polea","Press de Banca Inclinado (Máquina Smith)":"Press inclinado en Smith","Jalón al Pecho - Agarre Cerrado (Cable)":"Jalón al pecho agarre cerrado","Extensión de Pierna":"Extensión de pierna","Curl de Piernas Acostado (Máquina)":"Curl de piernas acostado","Press de Piernas":"Press de piernas","Abducción de Cadera (Máquina)":"Abducción de cadera (máquina)","Remo Inclinado con Apoyo de Pecho (Mancuerna)":"Remo con apoyo de pecho (mancuernas, c/u)","Vuelos Posteriores (Cable)":"Vuelos posteriores (polea)","Vuelos Posteriores (Máquina)":"Vuelos posteriores (máquina)","Empuje de Cadera (Máquina)":"Empuje de cadera (máquina)","Elevación de Gemelos Sentado":"Elevación de gemelos sentado"};
+const HMES={ene:1,jan:1,feb:2,mar:3,abr:4,apr:4,may:5,jun:6,jul:7,ago:8,aug:8,sep:9,set:9,oct:10,nov:11,dic:12,dec:12};
+function csvFilas(t){
+ const out=[];let row=[],f='',q=false;t=t.replace(/^\uFEFF/,'');
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')out.push(row);row=[]}else f+=c}
+ if(f!==''||row.length){row.push(f);out.push(row)}
+ if(!out.length)return[];const h=out[0].map(x=>x.trim());return out.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])));
+}
+function hevyFecha(s){
+ s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/);
+ if(m)return[`${m[1]}-${m[2]}-${m[3]}`,pad(+m[4])+':'+m[5]];
+ m=s.match(/^(\d{1,2}) ([A-Za-zé]{3})[a-zé.]* (\d{4}),? (\d{1,2}):(\d{2})/);
+ if(m&&HMES[m[2].toLowerCase()])return[`${m[3]}-${pad(HMES[m[2].toLowerCase()])}-${pad(+m[1])}`,pad(+m[4])+':'+m[5]];
+ return null;
+}
+const hnum=x=>{if(x==null||String(x).trim()==='')return null;const n=+x;return Number.isFinite(n)?n:null};
+function hevyGym(t){t=(t||'').toLowerCase();return t.includes('prieto')?'Prieto Norte':t.includes('barrio ingl')?'Barrio Inglés':t.includes('smartfit')?'Smartfit Centro':''}
+function hevySesiones(filas){
+ const S=new Map();
+ for(const r of filas){
+  const k=r.start_time,fi=hevyFecha(k);if(!fi||!r.exercise_title)continue;
+  if(!S.has(k)){const ff=hevyFecha(r.end_time)||fi;S.set(k,{fecha:fi[0],inicio:fi[0]+'T'+fi[1],fin:ff[0]+'T'+ff[1],titulo:r.title||'',notas:r.description||'',origen:'hevy',estado:'terminada',rutina:null,gimnasio:'',ejercicios:[]})}
+  const s=S.get(k),name=r.exercise_title;
+  let ex=s.ejercicios.find(e=>e._h===name);
+  if(!ex){ex={nombre:HEVY_MAP[name]||name,_h:name,variante:'',notas:r.exercise_notes||'',series:[]};s.ejercicios.push(ex)}
+  let kg=hnum(r.weight_kg),nota=null;
+  if(kg!=null&&/mancuerna/i.test(name)&&s.fecha>='2026-10-15'&&kg>=40){nota='Hevy anotó '+kg+' kg (total); se guarda por mancuerna';kg=kg/2}
+  const rpe=hnum(r.rpe);
+  const st={kg,reps:hnum(r.reps),rir:rpe==null?null:Math.max(0,Math.floor(10-rpe+.5)),tipo:{warmup:'calentamiento',failure:'fallo',dropset:'drop'}[r.set_type]||'normal'};
+  if(hnum(r.duration_seconds))st.seg=hnum(r.duration_seconds);if(hnum(r.distance_km))st.km=hnum(r.distance_km);if(nota)st.nota=nota;
+  ex.series.push(st);
+ }
+ const ids=new Set(),out=[];
+ for(const s of S.values()){
+  s.gimnasio=hevyGym(s.titulo+' '+s.notas);for(const e of s.ejercicios){const g=hevyGym(e.notas);if(g&&!s.gimnasio)s.gimnasio=g;delete e._h}
+  let id='hevy-'+s.inicio.replace(/-/g,'').replace(':','').replace('T','-');while(ids.has(id))id+='b';ids.add(id);out.push([id,s]);
+ }
+ return out;
+}
+async function importarHevy(file){
+ let filas;try{filas=csvFilas(await file.text())}catch(e){status('No pude leer el archivo');return}
+ if(!filas.length||!('exercise_title' in filas[0])){status('Ese archivo no parece una exportación de Hevy (falta exercise_title)');return}
+ const todas=hevySesiones(filas),nuevas=todas.filter(([id])=>!SES.has(id));
+ if(!nuevas.length){status('Nada nuevo: las '+todas.length+' sesiones de ese archivo ya están en la app');return}
+ ask(`Encontré ${todas.length} sesiones en el archivo. ${nuevas.length} son nuevas (${todas.length-nuevas.length} ya estaban). ¿Las agrego?`,async()=>{
+  if(!db){status('Sin base de datos: no se puede importar');return}
+  let n=0;for(const[id,s]of nuevas){try{await db.doc('sesiones/'+id).set(s);SES.set(id,normSes(s));n++;status('Importando… '+n+' de '+nuevas.length)}catch(e){status('Se detuvo en '+n+' de '+nuevas.length+' ('+(e.code||'error')+')');render();return}}
+  status('Listo: '+n+' sesiones importadas de Hevy');confetti();render();
+ });
+}
 // ---------- Historial ----------
 const vhi=$('v-historial');let abiertoH=null;
 function renderHist(){
  const l=lista();
- let h=`<h2>${l.length} sesiones registradas</h2><p class="mut">Incluye tu historial de Hevy (oct 2025 a dic 2026). Toca una sesión para ver el detalle.</p><div class="hist">`;
+ let h=`<h2>${l.length} sesiones registradas</h2><p class="mut">Incluye tu historial de Hevy (oct 2025 a dic 2026). Toca una sesión para ver el detalle.</p>
+ <div class="card imp"><div><b>Traer datos de Hevy</b><small>En Hevy: Perfil › Ajustes › Exportar datos › entrenamientos (CSV). Solo se agregan las sesiones que faltan; nada se borra ni se reemplaza.</small></div><label class="btn p s">Elegir CSV<input type="file" id="hevyfile" accept=".csv,text/csv" class="vh"></label></div><div class="hist">`;
  let mes='';
  for(const s of l.slice(0,250)){
   const m=s.fecha.slice(0,7);if(m!==mes){mes=m;h+=`<h3 style="margin-top:16px">${MES[+m.slice(5)-1]} ${m.slice(0,4)}</h3>`}
@@ -787,6 +844,7 @@ async function borrarSesion(id){
   renderHist();
  }catch(x){status('No se pudo borrar')}
 }
+vhi.addEventListener('change',e=>{if(e.target.id==='hevyfile'&&e.target.files[0]){importarHevy(e.target.files[0]);e.target.value=''}});
 vhi.addEventListener('click',e=>{
  const ed=e.target.closest('[data-ed]');if(ed){abrir(ed.dataset.ed);return}
  const del=e.target.closest('[data-del]');if(del){const id=del.dataset.del;ask('¿Borrar esta sesión? No se puede deshacer.',()=>borrarSesion(id));return}
@@ -824,7 +882,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({esRecord,mejorPrevio,wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({csvFilas,hevyFecha,hevySesiones,esRecord,mejorPrevio,wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
