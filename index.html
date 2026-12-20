@@ -526,6 +526,7 @@ vh.addEventListener('click',ev=>{
  if(a==='ok'){const s=ex.series[j];s.ok=!s.ok;if(s.ok){if(s.kg==null||!s.reps){s.ok=false;status('Falta el peso o las reps');return}s.t=ahora();setTimeout(()=>popSet(i,j),0);const nx=ex.series[j+1];if(nx&&!nx.ok&&nx.kg==null)nx.kg=s.kg;audioOn();const d=descEj(ex);if(d>0)startTimer(s.tipo==='calentamiento'?Math.min(60,d):d,ex.nombre)}queue(0);reCard(i);return}
  if(a==='desc'){DOPEN.has(i)?DOPEN.delete(i):DOPEN.add(i);reCard(i);return}
  if(a==='descv'){const v=+b.dataset.v;ex.descanso=v;guardaDesc(ex.nombre,v);DOPEN.delete(i);queue();reCard(i);return}
+ if(a==='bg'){BG=!BG;try{localStorage.setItem('entreno-bg',BG?'1':'0')}catch(e){}if(!BG)bgStop();else{audioOn();if(tEnd>Date.now())bgStart(Math.round((tEnd-Date.now())/1000))}reCard(i);return}
  if(a==='descya'){audioOn();const d=descEj(ex)||120;DOPEN.delete(i);reCard(i);startTimer(d,ex.nombre);return}
  if(a==='tipo'){const t=['normal','calentamiento','fallo','drop'];const s=ex.series[j];s.tipo=t[(t.indexOf(s.tipo)+1)%4];queue();reCard(i);return}
  if(a==='mas'){const l=ex.series[ex.series.length-1];ex.series.push({kg:l?l.kg:null,reps:null,rir:null,tipo:'normal',ok:false});queue();reCard(i);return}
@@ -610,16 +611,46 @@ function guardaDesc(nombre,v){const m=descMapa();m[nombre]=v;try{localStorage.se
 function chipDesc(i){
  const ex=C.ejercicios[i],d=descEj(ex);
  let h=`<div class="dsc"><button class="chip${d?'':' off'}" data-act="desc" data-i="${i}" aria-expanded="${DOPEN.has(i)}">⏱ Descanso: ${d?fmtT(d):'apagado'}</button></div>`;
- if(DOPEN.has(i))h+=`<div class="dsc">${DESC_OPC.map(v=>`<button class="chip${v===d?' on':''}" data-act="descv" data-i="${i}" data-v="${v}">${v?fmtT(v):'Apagado'}</button>`).join('')}<button class="chip r on" data-act="descya" data-i="${i}">▶ Iniciar ahora</button></div>`;
+ if(DOPEN.has(i))h+=`<div class="dsc">${DESC_OPC.map(v=>`<button class="chip${v===d?' on':''}" data-act="descv" data-i="${i}" data-v="${v}">${v?fmtT(v):'Apagado'}</button>`).join('')}<button class="chip r on" data-act="descya" data-i="${i}">▶ Iniciar ahora</button></div><div class="dsc"><button class="chip${BG?' on':''}" data-act="bg" data-i="${i}" aria-pressed="${BG}">Aviso con el celular bloqueado: ${BG?'sí':'no'}</button><small class="mut">Muestra el descanso en la pantalla de bloqueo y pita al terminar aunque la pantalla esté apagada. Puede pausar tu música mientras dura.</small></div>`;
  return h;
 }
 let tEnd=0,tInt=null,tTot=1,tNom='',tAviso=false,AC=null;
 function audioOn(){try{const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;if(!AC)AC=new A();if(AC.state==='suspended')AC.resume()}catch(e){}}
 function pitido(){if(!AC)return;try{const t0=AC.currentTime;[0,.25,.5].forEach((dt,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=k===2?1320:880;g.gain.setValueAtTime(0.0001,t0+dt);g.gain.exponentialRampToValueAtTime(0.4,t0+dt+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+0.2);o.connect(g).connect(AC.destination);o.start(t0+dt);o.stop(t0+dt+0.22)})}catch(e){}}
-function aviso(){pitido();if(navigator.vibrate)try{navigator.vibrate([200,100,200,100,400])}catch(e){}$('timer').classList.add('fin');status('Descanso terminado'+(tNom?': '+tNom:''))}
+function aviso(){if(!bgSonando())pitido();if(navigator.vibrate)try{navigator.vibrate([200,100,200,100,400])}catch(e){}$('timer').classList.add('fin');status('Descanso terminado'+(tNom?': '+tNom:''))}
+// Aviso con el celular bloqueado (opcional): reproduce un audio silencioso del largo del descanso
+// que termina con 3 pitidos. El audio sigue sonando con la pantalla apagada y la pantalla de bloqueo
+// muestra "Descanso" como si fuera música. Puede pausar la música de otra app mientras dura.
+let BG=(()=>{try{return localStorage.getItem('entreno-bg')==='1'}catch(e){return false}})(),bgA=null,bgURL=null;
+function wavDescanso(seg){
+ const sr=8000,fin=1.3,n=Math.max(1,Math.round(sr*(seg+fin))),b=new Uint8Array(44+n),v=new DataView(b.buffer);
+ const w=(o,t)=>{for(let k=0;k<t.length;k++)b[o+k]=t.charCodeAt(k)};
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+ b.fill(128,44);
+ const t0=Math.round(sr*seg);[[0,880],[.35,880],[.7,1320]].forEach(([d,f])=>{const i0=t0+Math.round(d*sr);for(let k=0;k<sr*.22&&i0+k<n;k++){const env=Math.min(1,k/80,(sr*.22-k)/80);b[44+i0+k]=128+Math.round(100*env*Math.sin(2*Math.PI*f*k/sr))}});
+ return new Blob([b],{type:'audio/wav'});
+}
+function bgStart(seg){
+ if(!BG||seg<=0)return;
+ try{
+  if(!bgA){bgA=new Audio();bgA.setAttribute('playsinline','')}
+  if(bgURL)URL.revokeObjectURL(bgURL);bgURL=URL.createObjectURL(wavDescanso(seg));bgA.src=bgURL;
+  const pr=bgA.play();if(pr&&pr.catch)pr.catch(()=>{});
+  const ms=navigator.mediaSession;
+  if(ms&&typeof MediaMetadata!=='undefined'){
+   const d=new Date(Date.now()+seg*1000);
+   ms.metadata=new MediaMetadata({title:'Descanso'+(tNom?' · '+tNom:''),artist:'Termina a las '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),album:'Gym Tracker'});
+   try{ms.setPositionState({duration:seg+1.3,position:0,playbackRate:1})}catch(e){}
+   try{ms.setActionHandler('pause',()=>stopTimer());ms.setActionHandler('stop',()=>stopTimer())}catch(e){}
+  }
+ }catch(e){}
+}
+function bgStop(){try{if(bgA)bgA.pause();if(navigator.mediaSession)navigator.mediaSession.metadata=null}catch(e){}}
+const bgSonando=()=>!!(bgA&&!bgA.paused&&!bgA.ended);
 function guardaTimer(){try{tEnd?localStorage.setItem('entreno-timer',JSON.stringify({end:tEnd,tot:tTot,n:tNom})):localStorage.removeItem('entreno-timer')}catch(e){}}
-function startTimer(s,nombre){tTot=s;tEnd=Date.now()+s*1000;tNom=nombre||tNom||'';tAviso=false;$('timer').classList.remove('hide','fin');$('tn').textContent=tNom?'Descanso · '+tNom:'Descanso';clearInterval(tInt);tick();tInt=setInterval(tick,250);guardaTimer()}
-function stopTimer(){clearInterval(tInt);tEnd=0;$('timer').classList.add('hide');$('timer').classList.remove('fin');guardaTimer()}
+function startTimer(s,nombre){tTot=s;tEnd=Date.now()+s*1000;tNom=nombre||tNom||'';tAviso=false;$('timer').classList.remove('hide','fin');$('tn').textContent=tNom?'Descanso · '+tNom:'Descanso';clearInterval(tInt);tick();tInt=setInterval(tick,250);guardaTimer();bgStart(s)}
+function stopTimer(){clearInterval(tInt);tEnd=0;bgStop();$('timer').classList.add('hide');$('timer').classList.remove('fin');guardaTimer()}
 function tick(){
  if(!tEnd)return;
  const bar=$('tbar');if(bar)bar.style.transform='scaleX('+Math.max(0,Math.min(1,(tEnd-Date.now())/1000/(tTot||1)))+')';
@@ -628,7 +659,7 @@ function tick(){
  if(r<=0&&!tAviso){tAviso=true;if(r>-5)aviso();else $('timer').classList.add('fin')}
  if(r<-120)stopTimer();
 }
-$('timer').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;if(t==='x'){stopTimer();return}if(+t>0&&tEnd<Date.now())tEnd=Date.now();tEnd+=(+t)*1000;if(tEnd<=Date.now()){stopTimer();return}tTot=Math.max(tTot,(tEnd-Date.now())/1000);if((tEnd-Date.now())>0){tAviso=false;$('timer').classList.remove('fin')}tick();guardaTimer()});
+$('timer').addEventListener('click',e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;if(t==='x'){stopTimer();return}if(+t>0&&tEnd<Date.now())tEnd=Date.now();tEnd+=(+t)*1000;if(tEnd<=Date.now()){stopTimer();return}tTot=Math.max(tTot,(tEnd-Date.now())/1000);if((tEnd-Date.now())>0){tAviso=false;$('timer').classList.remove('fin')}tick();guardaTimer();if(bgSonando())bgStart(Math.round((tEnd-Date.now())/1000))});
 // si la página se recargó a mitad de un descanso, sigue donde iba
 (()=>{try{const g=JSON.parse(localStorage.getItem('entreno-timer')||'null');if(g&&g.end>Date.now()-120000){tTot=g.tot||1;tEnd=g.end;tNom=g.n||'';tAviso=g.end<=Date.now();$('timer').classList.remove('hide');if(tAviso)$('timer').classList.add('fin');$('tn').textContent=tNom?'Descanso · '+tNom:'Descanso';tInt=setInterval(tick,250);tick()}}catch(e){}})();
 // al volver a la app (pantalla bloqueada), actualiza de inmediato y avisa si ya terminó
@@ -785,7 +816,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>

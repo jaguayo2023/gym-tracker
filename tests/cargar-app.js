@@ -30,6 +30,7 @@ function cargarApp(opciones = {}) {
   let api = null;
   const ctx = {
     console, Date, Math, JSON, Map, Set, Promise, Number, String, Array, Object, RegExp, Error,
+    Blob, Uint8Array, DataView, URL,
     setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout, setInterval: () => 0, clearInterval() {},
     document: { addEventListener() {}, hidden: false, getElementById: id => { if (!els.has(id)) els.set(id, elemento()); return els.get(id); }, activeElement: null, body: elemento(), createElement: () => elemento() },
     matchMedia: () => ({ matches: true }), // "reducir movimiento": sin animaciones en los tests
