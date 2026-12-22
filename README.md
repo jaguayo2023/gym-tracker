@@ -9,7 +9,7 @@ Este repositorio es el respaldo del código y el historial de cambios. La app vi
 ## Qué hace
 
 - **Hoy:** sugiere la rutina del día (lun pierna A, mar torso B, jue pierna B, vie torso A), con la meta de peso de la semana y lo que hiciste la última vez.
-- **Registro por serie:** kg, repeticiones, RIR y tipo (normal, calentamiento, fallo, drop). Cronómetro de descanso.
+- **Registro por serie:** kg, repeticiones, RIR y tipo (normal, calentamiento, fallo, drop). Temporizador de descanso como en Hevy: cada ejercicio tiene su tiempo (se recuerda para la próxima), parte solo al marcar la serie, ±15 s, y suena y vibra al terminar.
 - **Sensaciones por ejercicio:** bombeo, dolor (0 a 10 y zona), variante y notas. Por sesión: gimnasio, energía y horas de sueño.
 - **Retroalimentación inmediata:** reglas de reentrada (hasta el 25-12-2026) y doble progresión (desde el 28-12-2026); alerta si hay dolor, sobre todo lumbar.
 - **Claude:** comentario por ejercicio, resumen al terminar la sesión y análisis de todo el historial.

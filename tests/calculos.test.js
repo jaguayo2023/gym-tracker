@@ -46,7 +46,7 @@ test('grupo muscular de los ejercicios de la rutina', () => {
   const { grupo, RUT } = cargarApp();
   const esperado = {
     'Press de piernas': 'Cuádriceps', 'Extensión de pierna': 'Cuádriceps', 'Curl de piernas acostado': 'Isquios',
-    'Empuje de cadera (máquina)': 'Glúteos', 'Elevación de gemelos sentado': 'Gemelos', 'Vuelos posteriores (polea)': 'Hombro posterior',
+    'Empuje de cadera (máquina)': 'Glúteos', 'Elevación de gemelos sentado': 'Gemelos', 'Curl de piernas sentado': 'Isquios', 'Elevación de gemelos de pie': 'Gemelos', 'Vuelos posteriores (polea)': 'Hombro posterior',
     'Press inclinado en Smith': 'Pecho', 'Mariposa (pec deck)': 'Pecho', 'Jalón al pecho agarre cerrado': 'Espalda',
     'Remo con apoyo de pecho (mancuernas, c/u)': 'Espalda', 'Elevación lateral en polea': 'Hombro lateral',
     'Extensión de tríceps sobre la cabeza (polea)': 'Tríceps', 'Curl predicador (barra)': 'Bíceps', 'Sentadilla en máquina': 'Cuádriceps',
@@ -193,4 +193,16 @@ test('lista() se actualiza al agregar o borrar sesiones', () => {
   assert.deepEqual(plano(a.lista().map(s => s.id)), ['b', 'a']);
   a.SES.delete('b');
   assert.deepEqual(plano(a.lista().map(s => s.id)), ['a']);
+});
+
+test('récord: supera el mejor 1RM estimado previo del ejercicio', () => {
+  const a = cargarApp();
+  a.SES.set(...sesion('v', '2026-12-01', [{ nombre: 'Press de pecho (máquina)', series: [S(60, 10), S(60, 8)] }]));
+  const ex = { nombre: 'Press de pecho (máquina)', series: [S(60, 10), S(62.5, 10), S(62.5, 9)] };
+  assert.equal(a.esRecord(ex, 0, 'hoy'), false, 'igualar no es récord');
+  assert.equal(a.esRecord(ex, 1, 'hoy'), true);
+  ex.series[1].pr = true;
+  assert.equal(a.esRecord(ex, 2, 'hoy'), false, 'peor que la serie récord de hoy');
+  assert.equal(a.esRecord({ nombre: 'Nuevo', series: [S(20, 10)] }, 0, 'hoy'), false, 'sin historial no hay récord');
+  assert.equal(a.esRecord({ nombre: 'Press de pecho (máquina)', series: [S(80, 10, { tipo: 'calentamiento' })] }, 0, 'hoy'), false);
 });
