@@ -202,6 +202,8 @@ svg{display:block;width:100%;height:220px}
 .tip.ojo{border-top-color:var(--warn)}.tip.ojo small{color:var(--warn)}.tip.int{border-top-color:var(--cyan)}.tip.mus{border-top-color:var(--ok)}.tip.f7{border-top-color:var(--warm)}
 .fst{margin-top:12px;padding:12px;border-radius:14px;background:var(--tint);border:1.5px solid var(--cyan)}.fst .ft{margin:8px 0}.fsn{font-size:12px;margin:0 0 8px}.fsr{margin-top:8px}.fsr small{font-size:12px;flex:1 1 160px}
 .num.f7{background:var(--tint);box-shadow:inset 0 0 0 2px var(--cyan)}
+.kt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}.kt th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:4px}.kt td{padding:4px;border-bottom:1px solid var(--line)}.kt td:not(:first-child),.kt th:not(:first-child){text-align:right}
+.vl{margin:4px 0 0;padding-left:20px;display:grid;gap:4px}
 .hide{display:none!important}
 button:disabled,.btn:disabled,.chip:disabled,input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
 .btn,.chip,.num,.ok{transition:transform .12s var(--ease),background .2s,border-color .2s,box-shadow .2s}
@@ -339,7 +341,11 @@ function normSes(d){
  const ej=Array.isArray(d.ejercicios)?d.ejercicios.filter(e=>e&&typeof e==='object').map(e=>({...e,nombre:String(e.nombre??''),series:Array.isArray(e.series)?e.series.filter(x=>x&&typeof x==='object'):[]})):[];
  return{...d,fecha:f,inicio:typeof d.inicio==='string'?d.inicio:f,ejercicios:ej};
 }
-const lista=()=>{if(LCv!==LV){LC=[...SES.entries()].map(([id,d])=>({id,...d})).sort((a,b)=>(b.inicio||b.fecha).localeCompare(a.inicio||a.fecha));LCv=LV}return LC};
+const lista=()=>{if(LCv!==LV){LC=[...SES.entries()].map(([id,d])=>({id,...d})).sort((a,b)=>(b.inicio||b.fecha).localeCompare(a.inicio||a.fecha));LCv=LV}return FIL?LC.filter(FIL):LC};
+// Progreso cuenta solo lo registrado en la app (Hevy queda como historial). FIL se activa solo mientras se dibuja Progreso.
+let FIL=null;const deApp=s=>s.origen!=='hevy'&&!String(s.id||'').startsWith('hevy-');
+const soloApp=()=>{try{return localStorage.getItem('entreno-solo-app')!=='0'}catch(e){return true}};
+function conFiltro(fn){const prev=FIL;FIL=soloApp()?deApp:null;try{return fn()}finally{FIL=prev}}
 function sesSemana(f){const l=lunes(f),fin=addD(l,7);return lista().filter(s=>s.fecha>=l&&s.fecha<fin&&s.ejercicios?.some(e=>e.series?.some(cuenta)))}
 function previo(nombre,antesDe,excl){for(const s of lista()){if(s.id===excl||(s.inicio||s.fecha)>=antesDe)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)return{s,e}}return null}
 function historialEj(nombre,excl,n=5){const out=[];for(const s of lista()){if(s.id===excl)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre&&x.series?.some(cuenta));if(e)out.push({s,e});if(out.length>=n)break}return out}
@@ -865,24 +871,68 @@ $('myes').onclick=()=>{$('modal').classList.add('hide');const f=onYes;onYes=null
 const vp=$('v-progreso');let selEj=null,selGym='',selSem=null;
 function volumen(l){const v={};for(const m of MUS)v[m]=0;for(const s of lista())if(s.fecha>=l&&s.fecha<addD(l,7))for(const e of s.ejercicios||[]){const g=grupo(e.nombre);if(g in v)v[g]+=e.series.filter(cuenta).length}return v}
 function serieE1(nombre,gym){const out=[];for(const s of lista().slice().reverse()){if(gym&&s.gimnasio!==gym)continue;const e=s.ejercicios?.find(x=>x.nombre===nombre);if(!e)continue;const ss=e.series.filter(x=>efect(x)&&x.reps<=15);if(!ss.length)continue;const b=ss.reduce((a,x)=>e1(x.kg,x.reps)>e1(a.kg,a.reps)?x:a);out.push({f:s.fecha,y:e1(b.kg,b.reps),t:kgS(b.kg)+'×'+b.reps,v:e.variante||'',g:s.gimnasio||''})}return out}
-function renderProgreso(){
+// ---------- volumen en kilos y veredicto ----------
+function inicioApp(){let m=null;for(const s of SES.values())if(deApp(s)&&s.ejercicios?.some(e=>e.series?.some(cuenta)))if(!m||s.fecha<m)m=s.fecha;return m}
+// Kilos movidos = peso × reps de las series que cuentan (sin calentamiento). Mancuernas "c/u" cuentan las dos.
+function kilosEj(e){const x=/c\/u/.test(e.nombre||'')?2:1;return e.series.filter(s=>cuenta(s)&&s.kg!=null).reduce((a,s)=>a+s.kg*s.reps*x,0)}
+function kilosSemana(l){const v={total:0};for(const m of MUS)v[m]=0;for(const s of lista())if(s.fecha>=l&&s.fecha<addD(l,7))for(const e of s.ejercicios||[]){const k=kilosEj(e),g=grupo(e.nombre);v.total+=k;if(g in v)v[g]+=k}return v}
+const kgT=k=>k>=1000?kgS(Math.round(k/100)/10)+' t':kgS(Math.round(k))+' kg';
+function veredicto(sems,sel,vol){
+ const l0=lunes(hoy()),comp=sems.filter(s=>s.l<l0),sel_=sems.find(s=>s.l===sel)||sems[sems.length-1];
+ const out=[];let malo=0,reg=0;const enCurso=sel===l0;
+ if(enCurso){const tot=MUS.reduce((a,m)=>a+vol[m],0);out.push(['i','Semana en curso: llevas '+(sel_?sel_.n:0)+' de 4 sesiones y '+tot+' series. El veredicto se cierra el domingo.']);
+  const ks=comp.map(s=>kilosSemana(s.l).total).filter(k=>k>0);if(ks.length)out.push(['i','Tu última semana completa: '+kgT(ks[ks.length-1])+'.']);
+  return{tit:['','Semana en curso'],out}}
+ const enRango=MUS.filter(m=>vol[m]>=10&&vol[m]<=20),bajo=MUS.filter(m=>vol[m]<10),muy=MUS.filter(m=>vol[m]<5);
+ if(muy.length){malo++;out.push(['x','Muy poco volumen (menos de 5 series) en '+muy.join(', ')+'. Bajo el mínimo que hace crecer.'])}
+ else if(bajo.length){reg++;out.push(['w','Bajo 10 series en '+bajo.join(', ')+'.'])}
+ if(enRango.length)out.push(['g',enRango.length+' de '+MUS.length+' músculos en el rango de 10–20 series.']);
+ const n=sel_?sel_.n:0;
+ if(n>=4)out.push(['g',n+' sesiones esa semana: cumpliste.']);
+ else if(n>=3){reg++;out.push(['w',n+' de 4 sesiones.'])}
+ else{malo++;out.push(['x',n+' de 4 sesiones. Con eso el volumen no alcanza.'])}
+ const ks=comp.map(s=>({l:s.l,k:kilosSemana(s.l).total})).filter(x=>x.k>0);
+ if(ks.length<2)out.push(['i','Para comparar kilos semana a semana faltan datos: '+(ks.length?'hay 1 semana completa':'aún no hay semanas completas')+' en la app.']);
+ else{const u=ks[ks.length-1],ant=ks.slice(0,-1),pr=ant.reduce((a,b)=>a+b.k,0)/ant.length,d=Math.round((u.k-pr)/pr*100);
+  if(d>=-10)out.push(['g','Última semana completa: '+kgT(u.k)+', '+(d>=0?'+':'')+d+'% contra tu promedio anterior.']);
+  else{reg++;out.push(['w','Última semana completa: '+kgT(u.k)+', '+d+'% contra tu promedio anterior.'])}}
+ const tit=malo?['x','Mal: te falta volumen']:reg?['w','Regular: vas, pero falta']:['g','Bien: volumen en rango'];
+ return{tit,out};
+}
+function cardKilos(sems,sel,vol){
+ const v=kilosSemana(sel),ws=sems.map(s=>({l:s.l,k:kilosSemana(s.l).total})),mx=Math.max(1,...ws.map(w=>w.k));
+ const pv=kilosSemana(addD(sel,-7)),vr=veredicto(sems,sel,vol);
+ return`<div class="card"><h3>Volumen en kilos</h3><p class="mut">Peso × repeticiones de las series que cuentan, sin calentamiento. Las mancuernas "c/u" cuentan las dos.</p>
+ <div class="kpis"><div class="kpi"><b>${kgT(v.total)}</b><small>semana del ${fcorta(sel)}</small></div><div class="kpi"><b>${kgT(pv.total)}</b><small>semana anterior</small></div><div class="kpi"><b>${pv.total?((v.total>=pv.total?'+':'')+Math.round((v.total-pv.total)/pv.total*100)+'%'):'–'}</b><small>cambio</small></div></div>
+ <div class="cols">${ws.map((w,ix)=>`<div><small>${w.k?kgS(Math.round(w.k/100)/10):''}</small><span class="${w.l===sel?'full':''}" style="height:${w.k/mx*100}%;animation-delay:${ix*40}ms"></span></div>`).join('')}</div>
+ <div class="colx">${ws.map(w=>`<div>${fcorta(w.l).split(' ')[0]}</div>`).join('')}</div>
+ <p class="mut" style="margin-top:8px">Toneladas por semana. La barra destacada es la semana elegida arriba.</p>
+ <table class="kt"><tr><th>Músculo</th><th>Series</th><th>Kilos</th></tr>${MUS.filter(m=>v[m]||vol[m]).map(m=>`<tr><td>${m}</td><td class="${vol[m]<5?'x':vol[m]<10?'w':vol[m]>20?'i':'g'}">${vol[m]}</td><td>${kgT(v[m])}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Sin series esa semana.</td></tr>'}</table>
+ <div class="verd ${vr.tit[0]}"><b>${vr.tit[1]}</b><ul class="vl">${vr.out.map(o=>`<li class="${o[0]}">${esc(o[1])}</li>`).join('')}</ul></div>
+ <p class="mut" style="font-size:12px">Los kilos sirven para comparar tus semanas entre sí; si estás bien o mal lo dicen sobre todo las series por músculo (10–20) y las sesiones.</p></div>`;
+}
+function renderProgreso(){conFiltro(renderProgreso_)}
+function renderProgreso_(){
  const f=hoy(),l0=lunes(f);
- const sems=[];for(let k=11;k>=0;k--){const l=addD(l0,-7*k);sems.push({l,n:sesSemana(l).length})}
+ const SA=FIL!=null,ini=SA?inicioApp():null;
+ const sems=[];for(let k=11;k>=0;k--){const l=addD(l0,-7*k);if(SA&&ini&&l<lunes(ini))continue;sems.push({l,n:sesSemana(l).length})}
  // Promedio de las 8 semanas completas anteriores: la semana en curso va incompleta y lo bajaba.
- const n8=sems.slice(-9,-1).reduce((a,b)=>a+b.n,0)/8;
+ const prevs=sems.slice(-9,-1),n8=prevs.length?prevs.reduce((a,b)=>a+b.n,0)/prevs.length:sesSemana(f).length;
  const tot=lista().filter(s=>s.ejercicios?.some(e=>e.series?.some(cuenta))).length;
- selSem=selSem||l0;const vol=volumen(selSem);
+ selSem=selSem||l0;if(SA&&ini&&selSem<lunes(ini))selSem=l0;const vol=volumen(selSem);
  const noms=nombresEj().filter(n=>serieE1(n,'').length>=1);
  if(!selEj||!noms.includes(selEj))selEj=noms.find(n=>fila(n))||noms[0];
  const gyms=[...new Set(lista().map(s=>s.gimnasio).filter(Boolean))];
- let h=`<h2>${n8>=3.5?'Vas en ritmo: '+kgS(n8)+' sesiones por semana':'Constancia: '+kgS(n8)+' sesiones por semana (meta 4)'}</h2>
- <div class="kpis"><div class="kpi"><b>${sesSemana(f).length}/4</b><small>esta semana</small></div><div class="kpi"><b>${kgS(n8)}</b><small>promedio 8 semanas anteriores</small></div><div class="kpi"><b>${tot}</b><small>sesiones en total</small></div></div>
- <div class="card"><h3>Sesiones por semana</h3><p class="mut">Últimas 12 semanas. La línea es la meta de 4.</p>
+ let h=`<div class="chips" style="margin-bottom:8px"><button class="chip${SA?' on':''}" id="pf1" data-pf="1">Solo la app${ini?' (desde '+fcorta(ini)+')':''}</button><button class="chip${SA?'':' on'}" id="pf0" data-pf="0">Todo, con Hevy</button></div>
+ <h2>${n8>=3.5?'Vas en ritmo: '+kgS(n8)+' sesiones por semana':'Constancia: '+kgS(n8)+' sesiones por semana (meta 4)'}</h2>
+ <div class="kpis"><div class="kpi"><b>${sesSemana(f).length}/4</b><small>esta semana</small></div><div class="kpi"><b>${kgS(n8)}</b><small>promedio ${prevs.length?prevs.length+' semana'+(prevs.length>1?'s':'')+' anterior'+(prevs.length>1?'es':''):'(aún sin semanas completas)'}</small></div><div class="kpi"><b>${tot}</b><small>sesiones en total</small></div></div>
+ <div class="card"><h3>Sesiones por semana</h3><p class="mut">${SA?'Desde que usas la app':'Últimas 12 semanas'}. La línea es la meta de 4.</p>
  <div class="cols"><div class="goalline" style="bottom:${4/5*100}%"></div>${sems.map((s,ix)=>`<div><small>${s.n||''}</small><span class="${s.n>=4?'full':''}" style="height:${Math.min(s.n,5)/5*100}%;animation-delay:${ix*40}ms"></span></div>`).join('')}</div>
  <div class="colx">${sems.map(s=>`<div>${fcorta(s.l).split(' ')[0]}</div>`).join('')}</div></div>
  <div class="card"><div class="row"><h3>Series por músculo</h3><span class="sp"></span><select id="psem" style="width:auto">${sems.slice().reverse().map(s=>`<option value="${s.l}"${s.l===selSem?' selected':''}>Semana del ${fcorta(s.l)}</option>`).join('')}</select></div>
  <p class="mut">Meta 10–20 series efectivas por semana (franja azul). Bíceps, tríceps y hombros también trabajan en los ejercicios de pecho y espalda.</p><div class="bars">
  ${MUS.map((m,ix)=>{const v=vol[m],c=v<10?'lo':v>20?'hi':'';return`<div class="bar"><span>${m}</span><div class="track"><div class="band" style="left:${10/25*100}%;width:${10/25*100}%"></div><div class="fill ${c}" style="width:${Math.min(v,25)/25*100}%;animation-delay:${ix*45}ms"></div></div><b>${v}</b></div>`}).join('')}</div></div>
+ ${SA&&!ini?'<div class="banner"><b>Aún no hay entrenamientos registrados en la app.</b><br><span class="mut">Desde tu primera sesión aquí, Progreso cuenta solo lo que anotes en la app. Hevy sigue en Historial.</span></div>':cardKilos(sems,selSem,vol)}
  <div class="card"><h3>Fuerza estimada (1RM)</h3><p class="mut">Mejor serie de cada sesión con la fórmula de Epley. Solo series de 15 reps o menos.</p>
  <div class="grid2"><select id="pej">${noms.map(n=>`<option${n===selEj?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="pgym"><option value="">Todos los gimnasios</option>${gyms.map(g=>`<option${g===selGym?' selected':''}>${esc(g)}</option>`).join('')}</select></div>
  <div id="e1k"></div><svg id="e1g" role="img" aria-label="Gráfico de 1RM estimado"></svg><div id="e1t" class="mut"></div></div>`;
@@ -891,6 +941,7 @@ function renderProgreso(){
  if(sample)h+=`<div class="card"><h3>Análisis en el tiempo</h3><p class="mut">Claude revisa todo tu historial: constancia, progreso por ejercicio, volumen, sensaciones y dolores.</p><button class="btn p" id="anal">Pedir análisis</button><div id="analout"></div></div>`;
  vp.innerHTML=h;
  $('psem').onchange=e=>{selSem=e.target.value;renderProgreso()};
+ for(const v of ['0','1'])$('pf'+v).onclick=()=>{try{localStorage.setItem('entreno-solo-app',v)}catch(e){}renderProgreso()};
  $('pej').onchange=e=>{selEj=e.target.value;dibujarE1()};
  $('pgym').onchange=e=>{selGym=e.target.value;dibujarE1()};
  if($('anal'))$('anal').onclick=analizar;
@@ -900,7 +951,7 @@ function renderProgreso(){
 let ro=null;
 function dibujarE1(){
  const svg=$('e1g');if(!svg)return;
- const pts=serieE1(selEj,selGym);
+ const pts=conFiltro(()=>serieE1(selEj,selGym));
  const k=$('e1k');
  if(pts.length){const best=pts.reduce((a,b)=>b.y>a.y?b:a),last=pts[pts.length-1],first=pts[0];const d=last.y-first.y;
   k.innerHTML=`<div class="kpis"><div class="kpi"><b>${kgS(Math.round(last.y))}</b><small>último (${fcorta(last.f)})</small></div><div class="kpi"><b>${kgS(Math.round(best.y))}</b><small>mejor (${fcorta(best.f)})</small></div><div class="kpi"><b>${d>=0?'+':''}${kgS(Math.round(d))}</b><small>desde ${fcorta(first.f)}</small></div></div>`}
@@ -1062,7 +1113,7 @@ route();
  if(C)renderEditor();
 })();
 // Gancho solo para tests automáticos (tests/): no hace nada en la app.
-if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({tipsEj,fstBox,fstOk,esComp,ficha,htmlFicha,sugeridosFoco,renderInicio,get WZ(){return WZ},set WZ(v){WZ=v},el0:null,csvFilas,hevyFecha,hevySesiones,esRecord,mejorPrevio,wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
+if(typeof globalThis.__ENTRENO_TEST__==='function')globalThis.__ENTRENO_TEST__({kilosEj,kilosSemana,veredicto,inicioApp,deApp,conFiltro,set FIL(v){FIL=v},tipsEj,fstBox,fstOk,esComp,ficha,htmlFicha,sugeridosFoco,renderInicio,get WZ(){return WZ},set WZ(v){WZ=v},el0:null,csvFilas,hevyFecha,hevySesiones,esRecord,mejorPrevio,wavDescanso,calentamiento,aproximacion,cardCal,descDef,descEj,guardaDesc,RUT,SEM1,PROG,cuenta,efect,e1,meta,semana,grupo,lunes,addD,fila,fbSerie,fbEjercicio,fbDolor,volumen,sesSemana,lista,serieE1,flush,queue,borrarSesion,nuevaSesion,salir,vacia,terminar,hoy,numCampo,normSes,renderHist,renderProgreso,SES,get C(){return C},set C(v){C=v},set db(v){db=v},status:()=>$('st').textContent});
 }
 </script>
 </body>
