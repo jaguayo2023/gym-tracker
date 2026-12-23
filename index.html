@@ -5,31 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gym Tracker by Josesito23</title>
 <meta name="description" content="Registro de gimnasio personal: rutina torso-pierna, series, descanso y progreso.">
-<meta name="claude:search" content="App personal de gimnasio para el celular: empieza preguntando cómo llegas y qué vas a entrenar hoy (rutina torso-pierna o sesión libre por músculo), con ficha de cada ejercicio (músculos, técnica, cuidados y video) con calentamiento sugerido en un cuadro amarillo, registro de peso, repeticiones y RIR por serie, temporizador de descanso con aviso en la pantalla de bloqueo y celebración de récords. Muestra progreso con 1RM estimado, series por músculo y constancia, e importa el historial desde un CSV de Hevy. Azul con tarjetas translúcidas tipo vidrio y animaciones; parecida a Hevy o Strong.">
+<meta name="claude:search" content="App personal de gimnasio para el celular: empieza preguntando cómo llegas y qué vas a entrenar hoy (rutina torso-pierna o sesión libre por músculo), con ficha de cada ejercicio (músculos, técnica, cuidados y video) con calentamiento sugerido en un cuadro amarillo, registro de peso, repeticiones y RIR por serie, temporizador de descanso con aviso en la pantalla de bloqueo y celebración de récords. Muestra progreso con 1RM estimado, series por músculo y constancia, e importa el historial desde un CSV de Hevy. Negro con tarjetas translúcidas tipo vidrio y animaciones; parecida a Hevy o Strong.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Hallmark · v2.0.0 · built: the project · redesign: polish · shape: app screen · scope: app · genre: playful · theme: own (azul vidrio) */
+/* Hallmark · v2.0.0 · built: the project · redesign: polish · shape: app screen · scope: app · genre: playful · theme: own (negro vidrio) */
 /* critique: pulido sin tocar el diseño: colores al sistema de tokens, estados, foco y movimiento según Hallmark */
-:root{color-scheme:light dark;
---bg:light-dark(#e9f1ff,#06122b);--ink:light-dark(#0b1b3a,#eaf2ff);--mut:light-dark(#4d5f80,#9fb3d6);--line:light-dark(#ffffffb0,#ffffff22);--card:light-dark(#ffffff8f,#ffffff12);--card2:light-dark(#ffffffd6,#ffffff1c);
---pri:#2a62f0;--pri2:light-dark(#1d4fe0,#7aa7ff);--blue:var(--pri);--blue2:light-dark(#1d4fe0,#7aa7ff);--acc:#00b4ff;--cyan:#19c3e6;--lemon:#ffd23f;--mint:#12b886;
---ok:light-dark(#0f8f62,#4fd9a0);--warn:light-dark(#a35f00,#ffc24d);--bad:light-dark(#d1243a,#ff7a85);
+:root{color-scheme:dark;
+--bg:#0a0a0a;--ink:#f2f2f2;--mut:#a1a1aa;--line:#ffffff22;--card:#ffffff10;--card2:#ffffff1a;
+--pri:#f4f4f5;--pri2:#e4e4e7;--blue:var(--pri);--blue2:#d4d4d8;--acc:#d4d4d8;--cyan:#71717a;--lemon:#ffd23f;--mint:#12b886;
+--ok:#4fd9a0;--warn:#ffc24d;--bad:#ff7a6b;
 --f:'Rubik',system-ui,sans-serif;--h:'Rubik',system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1);
---glass:blur(18px) saturate(170%);--edge:light-dark(#ffffffc0,#ffffff26);
---sh:light-dark(inset 0 1px 0 #ffffffcc,inset 0 1px 0 #ffffff1f),light-dark(0 12px 30px -18px #1d4fe066,0 12px 30px -18px #000d);--sh2:inset 0 1px 0 #ffffff66,0 18px 36px -14px #2f6bff88;
---warm-mut:light-dark(#6b5a1c,#d9c98a);--glow1:light-dark(#9cc2ff,#1a479a);--glow2:light-dark(#a6ecff,#0a5a8a);--glow3:light-dark(#bcd6ff,#173a80);--ring:light-dark(#2f6bff26,#7aa7ff33);--warm-num:light-dark(#8a6a00,#ffd84d);--warm-numbg:light-dark(#fff3b8,#3a3210);--done-bg:light-dark(#dff6ec,#13291f);--tint:light-dark(#e3edffcc,#2f6bff2e);--tint2:light-dark(#dbe8ffb3,#2f6bff33);--warm-bg:light-dark(#fff3b8eb,#3a3210d9);--warm-ink:light-dark(#5c4600,#ffd84d);--warm-track:light-dark(#f5e08a,#5a4c16);--warm-box:light-dark(#fffbe6,#2a240a);--warm-line:light-dark(#e0c34d,#6b5a1c);--warm-pill:light-dark(#fff,#2a240a);--band:light-dark(#cfe0ff,#1d3a7a);--timer-bg:light-dark(#0b1b3ae0,#1b3470d0);--sheet:light-dark(#ffffffe6,#0d1f45e6);--flash:light-dark(#bdf0d9,#1d4a35);--card-solid:light-dark(#ffffff,#0f2148);--card2-solid:light-dark(#ffffff,#16295a);--on-25:#ffffff40;--on-40:#ffffff66;--on-85:#ffffffd9;--on-33:#ffffff55;--on-15:#ffffff26;--on-20:#ffffff33;--on-12:#ffffff1f;--head1:#1d4fe0f0;--head2:#2f8bffd9;--bubble1:#5ee0ff;--bubble2:#0a2a8a;--deep:#1d4fe0;--on-warm:#2a2000;--warm:#f5c400;--warm-edge:#d9a900;--shadow:#0006;--shadow2:#0b1b3aaa;--scrim:#06122b80;--on:#f7faff;--mask:#000}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--glass:blur(18px) saturate(140%);--edge:#ffffff24;
+--sh:inset 0 1px 0 #ffffff1a,0 12px 30px -18px #000;--sh2:inset 0 1px 0 #ffffff33,0 18px 36px -14px #000c;
+--warm-mut:#d9c98a;--glow1:#262626;--glow2:#1c1c1c;--glow3:#222222;--ring:#ffffff2e;--warm-num:#ffd84d;--warm-numbg:#3a3210;--done-bg:#13291f;--tint:#ffffff12;--tint2:#ffffff18;--warm-bg:#3a3210d9;--warm-ink:#ffd84d;--warm-track:#5a4c16;--warm-box:#2a240a;--warm-line:#6b5a1c;--warm-pill:#2a240a;--band:#3f3f46;--timer-bg:#18181bee;--sheet:#18181bf0;--flash:#1d4a35;--card-solid:#18181b;--card2-solid:#27272a;--on-25:#ffffff2a;--on-40:#ffffff40;--on-85:#ffffffd9;--on-33:#ffffff55;--on-15:#ffffff1a;--on-20:#ffffff33;--on-12:#ffffff1f;--head1:#141414f2;--head2:#262626e0;--bubble1:#3a3a3a;--bubble2:#050505;--deep:#0a0a0a;--on-warm:#2a2000;--warm:#f5c400;--warm-edge:#d9a900;--shadow:#0009;--shadow2:#000c;--scrim:#000000a6;--on:#fafafa;--on-pri:#0a0a0a;--mask:#000}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip;min-height:100vh}
-/* fondo azul con luces, fijo detrás del vidrio */
+/* fondo negro con luces suaves, fijo detrás del vidrio */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 38% at 8% 12%,var(--glow1) 0,transparent 70%),radial-gradient(48% 36% at 95% 38%,var(--glow2) 0,transparent 70%),radial-gradient(60% 45% at 25% 92%,var(--glow3) 0,transparent 70%),var(--bg)}
 .card,.day,.kpi,.wk,.timer,.modal>div,.banner,.cl,.imp{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
-/* cabecera: degradado azul con burbujas */
+/* cabecera: degradado negro con burbujas */
 header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--head1),var(--head2));color:var(--on);padding:16px 16px 0;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-bottom:1px solid var(--on-25)}
 header::before,header::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
 header::before{width:200px;height:200px;right:-70px;top:-120px;background:var(--bubble1);opacity:.6;filter:blur(2px)}
@@ -67,10 +66,10 @@ h3{font:700 20px/1.15 var(--h);margin:0}
 .day.sug{border:2.5px solid var(--pri);background:var(--card2);box-shadow:var(--sh2)}
 .day.done{opacity:.55}
 .day.done b::after{content:" ✓";color:var(--ok)}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--pri);color:var(--on);width:max-content;position:relative;z-index:1}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--pri);color:var(--on-pri);width:max-content;position:relative;z-index:1}
 .btn{border:0;border-radius:14px;padding:12px 18px;min-height:44px;font-weight:600;background:var(--card);color:var(--ink)}
 .btn.p{background:var(--ink);color:var(--bg)}
-.btn.a{background:var(--pri);color:var(--on);box-shadow:0 8px 18px -10px var(--pri)}
+.btn.a{background:var(--pri);color:var(--on-pri);box-shadow:0 8px 18px -10px var(--pri)}
 .btn.s{padding:8px 14px;min-height:40px;font-size:14px}
 .btn.y{background:var(--lemon);color:var(--on-warm);width:max-content}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -82,7 +81,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1.5px solid var(--edge);background:var(--card2);border-radius:99px;padding:6px 13px;min-height:40px;font-size:14px;font-weight:500}
-.chip.on{background:var(--blue2);border-color:var(--blue2);color:var(--on)}
+.chip.on{background:var(--blue2);border-color:var(--blue2);color:var(--on-pri)}
 .chip.on.r{background:var(--pri);border-color:var(--pri)}
 .card{background:var(--card);border:1px solid var(--edge);border-radius:22px;padding:16px;margin:14px 0;box-shadow:var(--sh)}
 .ex{border-left:5px solid var(--pri)}
@@ -97,7 +96,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .num{width:40px;height:44px;border-radius:12px;border:0;background:var(--card2);font-weight:800}
 .num.c{color:var(--warm-num);background:var(--warm-numbg)}
 .ok{width:48px;height:44px;border-radius:12px;border:0;background:var(--card2);font-size:20px;font-weight:800;color:var(--mut)}
-.set.done .ok{background:var(--ok);color:var(--on);box-shadow:0 6px 14px -6px var(--ok)}
+.set.done .ok{background:var(--ok);color:var(--on-pri);box-shadow:0 6px 14px -6px var(--ok)}
 .set.done input,.set.done select{border-color:transparent;background:var(--done-bg)}
 .fb{grid-column:2/-1;font-size:13px;padding:2px 2px 4px;line-height:1.35}
 .prb{font-weight:600;color:var(--pri2)}
@@ -119,7 +118,7 @@ input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--pri);bac
 .op:focus-visible{outline:3px solid var(--pri)}
 .op b{font:700 18px/1.15 var(--h)}.op small{color:var(--mut);font-size:13px}
 .op.big{border:2.5px solid var(--pri);padding:16px}.op.big b{font-size:26px}
-.op.on{background:var(--pri);color:var(--on);border-color:var(--pri)}.op.on .lv{color:var(--on)}
+.op.on{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}.op.on .lv{color:var(--on-pri)}
 .ops5 .op{align-items:center;text-align:center;padding:10px 4px}.ops5 .op b{font-size:14px}
 .lv{font-size:11px;color:var(--pri2)}
 .ops3 .op{align-items:center;justify-content:center;text-align:center}
@@ -186,7 +185,7 @@ svg{display:block;width:100%;height:220px}
 .timer .tm{flex:1;text-align:center;min-width:0}
 .timer small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timer.fin{background:var(--pri)}
-.timer.fin b{color:var(--on)!important}
+.timer.fin b{color:var(--on-pri)!important}
 .timer button{background:var(--on-12);border:0;color:inherit;border-radius:14px;min-height:42px;padding:4px 12px;font-weight:700}
 .tb{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--lemon);transform-origin:left;transition:transform .5s linear}
 .dsc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}
@@ -791,7 +790,7 @@ Escribe un resumen de 4 a 7 líneas: qué progresó o se estancó frente a la ve
 const REDUCE=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function flash(el){if(REDUCE||!el)return;el.classList.add('anim');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('anim'),1300)}
 function popSet(i,j){const r=$('ex'+i)?.querySelectorAll('.sets>.set')[j+1];if(!r||!r.classList.contains('done'))return;if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}if(REDUCE)return;r.classList.add('pop');setTimeout(()=>r.classList.remove('pop'),900)}
-function confetti(){if(REDUCE)return;const cols=['#2f6bff','#19c3e6','#12b886','#ffd23f','#ffffff'];for(let n=0;n<36;n++){const p=document.createElement('i');const s=6+Math.random()*7;p.style.cssText=`position:fixed;left:${30+Math.random()*40}%;top:55%;width:${s}px;height:${s*.5}px;background:${cols[n%5]};z-index:20;pointer-events:none;border-radius:2px`;document.body.appendChild(p);const dx=(Math.random()-.5)*420,dy=-(180+Math.random()*320);p.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*540}deg)`,opacity:1,offset:.55},{transform:`translate(${dx*1.2}px,${dy+520}px) rotate(${Math.random()*900}deg)`,opacity:0}],{duration:1500+Math.random()*900,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}}
+function confetti(){if(REDUCE)return;const cols=['#fafafa','#a1a1aa','#12b886','#ffd23f','#ffffff'];for(let n=0;n<36;n++){const p=document.createElement('i');const s=6+Math.random()*7;p.style.cssText=`position:fixed;left:${30+Math.random()*40}%;top:55%;width:${s}px;height:${s*.5}px;background:${cols[n%5]};z-index:20;pointer-events:none;border-radius:2px`;document.body.appendChild(p);const dx=(Math.random()-.5)*420,dy=-(180+Math.random()*320);p.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*540}deg)`,opacity:1,offset:.55},{transform:`translate(${dx*1.2}px,${dy+520}px) rotate(${Math.random()*900}deg)`,opacity:0}],{duration:1500+Math.random()*900,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}}
 
 // ---------- temporizador de descanso ----------
 // Como en Hevy: cada ejercicio tiene su descanso (se recuerda para la próxima vez),
